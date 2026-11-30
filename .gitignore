@@ -56,3 +56,19 @@ tests/e2e/node_modules/
 tests/e2e/.e2e-state.json
 tests/e2e/test-results/
 tests/e2e/playwright-report/
+
+# WordPress plugin (M4)
+wordpress/vendor/
+wordpress/composer.lock
+wordpress/codura-docs-chat/assets/
+dist/
+.phpunit.result.cache
+wordpress/.phpunit.cache/
+# Android (M4)
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+*.apk
+*.aab
+

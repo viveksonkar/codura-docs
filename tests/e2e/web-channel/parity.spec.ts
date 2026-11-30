@@ -1,6 +1,7 @@
-﻿/**
- * Web Channel parity checklist (channels.md §6, FR-45, M2-09) on the Hosted Chat Page and on the
- * Widget demo page, with real local models:
+/**
+ * Channel parity checklist (channels.md §6, FR-45, M2-09, M4-07) on the Hosted Chat Page, the
+ * Widget demo page and, when E2E_WP_URL is set (`docker compose --profile wp up -d`), the WordPress
+ * plugin's block page, with real local models:
  *   welcome in the device locale → cited answer → second-language question answered in that
  *   language → follow-up using history → fallback → stop mid-stream → feedback → reload keeps the
  *   Conversation → a second Tenant's key on the same browser shows none of the first's history.
@@ -12,7 +13,7 @@ const HINDI_WELCOME = "नमस्ते! डेमो दस्तावेज
 const FALLBACK_EN = "Sorry, I couldn't find that in our documents";
 
 interface Target {
-  name: "hosted" | "widget";
+  name: "hosted" | "widget" | "wordpress";
   url: (key?: string) => string;
   chat: (page: Page) => Locator;
 }
@@ -25,6 +26,11 @@ const TARGETS: Target[] = [
     chat: (p) => p.locator("#inline codura-chat"),
   },
 ];
+const WP_URL = process.env.E2E_WP_URL;
+if (WP_URL) {
+  // The plugin's `codura/chat` block (demo Tenant's dev-only WordPress key, deploy/wordpress/init.sh).
+  TARGETS.push({ name: "wordpress", url: () => `${WP_URL}/inline-help/`, chat: (p) => p.locator('codura-chat[mode="inline"]') });
+}
 
 /** Wait until the widget has loaded; skip the optional pre-chat email form if it is shown. */
 async function skipPrechat(chat: Locator): Promise<void> {

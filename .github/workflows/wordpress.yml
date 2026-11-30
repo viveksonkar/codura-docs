@@ -1,0 +1,49 @@
+name: wordpress
+
+on:
+  push:
+    paths: ["wordpress/**", "web/apps/widget/**", "scripts/build_wp_zip.py", ".github/workflows/wordpress.yml"]
+  pull_request:
+    paths: ["wordpress/**", "web/apps/widget/**", "scripts/build_wp_zip.py"]
+  workflow_dispatch:
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ["8.1", "8.3"]
+    defaults:
+      run:
+        working-directory: wordpress
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - run: vendor/bin/phpcs
+      - run: vendor/bin/phpunit
+
+  zip:
+    needs: lint-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20.18.1
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm -C web install --frozen-lockfile
+      - run: pnpm -C web/apps/widget build
+      - run: python3 scripts/build_wp_zip.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codura-docs-chat
+          path: dist/codura-docs-chat-*.zip

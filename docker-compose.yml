@@ -157,6 +157,66 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # --- Local WordPress for the plugin (M4-02): docker compose --profile wp up -d -> :8081 ------
+  wp-db:
+    image: mariadb:11.4
+    profiles: [wp]
+    environment:
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - wp_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  wordpress:
+    image: wordpress:6.7-php8.3-apache
+    profiles: [wp]
+    ports:
+      - "${WP_PORT:-8081}:80"
+    environment:
+      WORDPRESS_DB_HOST: wp-db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      # Browsers use localhost:8080; WordPress itself reaches the API inside the network.
+      WORDPRESS_CONFIG_EXTRA: "define('CODURA_CHAT_SERVER_API_URL', 'http://caddy:8080');"
+    volumes:
+      - wp_html:/var/www/html
+      - ./wordpress/codura-docs-chat:/var/www/html/wp-content/plugins/codura-docs-chat:ro
+    depends_on:
+      wp-db:
+        condition: service_healthy
+
+  wp-init:
+    image: wordpress:cli-2.11-php8.3
+    profiles: [wp]
+    user: "33:33"
+    environment:
+      WORDPRESS_DB_HOST: wp-db
+      WORDPRESS_DB_USER: wordpress
+      WORDPRESS_DB_PASSWORD: wordpress
+      WORDPRESS_DB_NAME: wordpress
+      WP_URL: http://localhost:${WP_PORT:-8081}
+      WP_ADMIN_PASSWORD: ${WP_ADMIN_PASSWORD:-wp-admin-local}
+      CODURA_API_URL: ${PUBLIC_BASE_URL:-http://localhost:8080}
+      CODURA_WP_KEY: pk_demo_wordpress_local_only_0000000000000000000000
+    volumes:
+      - wp_html:/var/www/html
+      - ./wordpress/codura-docs-chat:/var/www/html/wp-content/plugins/codura-docs-chat:ro
+      - ./deploy/wordpress/init.sh:/init.sh:ro
+    entrypoint: ["sh", "/init.sh"]
+    depends_on:
+      wp-db:
+        condition: service_healthy
+      wordpress:
+        condition: service_started
+    restart: "no"
+
   mailpit:
     image: axllent/mailpit:v1.21.8
     ports:
@@ -168,3 +228,5 @@ volumes:
   ollama:
   blobs:
   caddy_data:
+  wp_db:
+  wp_html:

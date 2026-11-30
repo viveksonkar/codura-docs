@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codura_new_chat">नई चैट</string>
+    <string name="codura_retry">फिर से कोशिश करें</string>
+    <string name="codura_placeholder">प्रश्न पूछें…</string>
+    <string name="codura_send">भेजें</string>
+    <string name="codura_stop">रोकें</string>
+    <string name="codura_powered_by">Codura द्वारा संचालित</string>
+    <string name="codura_helpful">उपयोगी</string>
+    <string name="codura_not_helpful">उपयोगी नहीं</string>
+    <string name="codura_prechat_intro">अपना ईमेल छोड़ें ताकि हम आपसे संपर्क कर सकें (वैकल्पिक)।</string>
+    <string name="codura_email">ईमेल</string>
+    <string name="codura_consent">मैं अपने प्रश्न के बारे में संपर्क किए जाने के लिए सहमत हूँ।</string>
+    <string name="codura_start">चैट शुरू करें</string>
+    <string name="codura_skip">छोड़ें</string>
+</resources>

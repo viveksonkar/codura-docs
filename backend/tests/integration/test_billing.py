@@ -595,3 +595,31 @@ async def test_scheduler_enqueues_once_and_jobs_run(stack: dict[str, Any]) -> No
     assert await worker.schedule_once(now) == 0
     await drain(worker)
     assert next_month(date(2031, 12, 1)) == date(2032, 1, 1)
+
+
+# --- M4-07: Channel Entitlements for WordPress / Android ------------------------------------------------
+
+
+async def test_wordpress_and_android_channels_follow_the_plan(stack: dict[str, Any]) -> None:
+    app, worker = stack["app"], stack["worker"]
+    a = await new_org(stack, "Channels")
+    aid = await make_assistant(a, worker)
+    await assign_plan(app, a.tenant_id, "starter")  # Starter: hosted, widget, api
+    for channel in ("wordpress", "android"):
+        r = await a.client.post(
+            "/api/admin/channel-keys", json={"channel": channel, "assistant_id": aid}
+        )
+        assert r.status_code == 403 and r.json()["error"]["code"] == "plan_required", r.text
+    await assign_plan(app, a.tenant_id, "business")  # Business adds WordPress + Android
+    _, android_key = await make_key(a, channel="android", assistant_id=aid)
+    _, wp_key = await make_key(
+        a, channel="wordpress", assistant_id=aid, allowed_origins=["https://blog.example"]
+    )
+    pub = client_for(app)
+    ok = await pub.get("/api/v1/channel/config", headers=hdr(android_key))
+    assert ok.status_code == 200, ok.text
+    # Downgrade: existing keys of a Channel the Plan no longer has stop answering.
+    await assign_plan(app, a.tenant_id, "starter")
+    for key, origin in ((android_key, None), (wp_key, "https://blog.example")):
+        r = await pub.get("/api/v1/channel/config", headers=hdr(key, origin=origin))
+        assert r.status_code == 403 and r.json()["error"]["code"] == "plan_required", r.text

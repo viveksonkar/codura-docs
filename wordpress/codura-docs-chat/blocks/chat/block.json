@@ -1,0 +1,19 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "codura/chat",
+	"title": "Codura Chat",
+	"category": "widgets",
+	"icon": "format-chat",
+	"description": "An inline chat that answers from your documents, in your visitors' language.",
+	"keywords": [ "chat", "assistant", "faq", "support" ],
+	"textdomain": "codura-docs-chat",
+	"attributes": {
+		"title": { "type": "string", "default": "" },
+		"lang": { "type": "string", "default": "" },
+		"accent": { "type": "string", "default": "" },
+		"height": { "type": "number", "default": 600 }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ] },
+	"editorScript": "file:./editor.js"
+}

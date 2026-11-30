@@ -33,6 +33,11 @@ DEMO_ASSISTANT_SLUG = "help"
 # Fixed, dev-only widget key for the /demo/ page and the web e2e (never seeded in production).
 DEMO_WIDGET_KEY = "pk_demo_widget_local_only_00000000000000000000000"
 DEMO_ORIGINS = ["http://localhost:8080", "http://127.0.0.1:8080", "http://localhost:5174"]
+# Fixed, dev-only WordPress key for the `wp` compose profile (M4-02).
+DEMO_WP_KEY = "pk_demo_wordpress_local_only_0000000000000000000000"
+DEMO_WP_ORIGINS = ["http://localhost:8081", "http://127.0.0.1:8081"]
+# Fixed, dev-only Android key for the sample app on the emulator (M4-05; no Origin on Android).
+DEMO_ANDROID_KEY = "pk_demo_android_local_only_000000000000000000000000"
 
 
 def _set_role_passwords(conn: Connection, settings: Settings) -> None:
@@ -126,10 +131,12 @@ def _ensure_user(
 
 def _seed_demo_assistant(conn: Connection, settings: Settings, tenant_id: str) -> None:
     """Demo Knowledge Base + Assistant 'help' with the Hosted Chat Page at /c/demo/help (M2-06)."""
-    if conn.execute(
-        text("SELECT 1 FROM assistants WHERE tenant_id = :t AND slug = :s"),
+    existing = conn.execute(
+        text("SELECT id FROM assistants WHERE tenant_id = :t AND slug = :s"),
         {"t": tenant_id, "s": DEMO_ASSISTANT_SLUG},
-    ).first():
+    ).scalar()
+    if existing:
+        _seed_demo_wp_key(conn, tenant_id, str(existing))
         return
     kb_id, asst_id = new_id("kb"), new_id("asst")
     conn.execute(
@@ -183,6 +190,32 @@ def _seed_demo_assistant(conn: Connection, settings: Settings, tenant_id: str) -
                 "e": enc,
             },
         )
+    _seed_demo_wp_key(conn, tenant_id, asst_id)
+
+
+def _seed_demo_wp_key(conn: Connection, tenant_id: str, assistant_id: str) -> None:
+    """Dev-only WordPress + Android keys of the demo Tenant (local profiles, never production)."""
+    for plaintext, channel, name, origins in (
+        (DEMO_WP_KEY, "wordpress", "Demo WordPress (dev only)", DEMO_WP_ORIGINS),
+        (DEMO_ANDROID_KEY, "android", "Demo Android sample (dev only)", []),
+    ):
+        conn.execute(
+            text(
+                "INSERT INTO api_keys (id, tenant_id, kind, prefix, key_hash, name, channel, assistant_id, "
+                "allowed_origins) VALUES (:id, :t, 'channel', :p, :h, :n, :c, :a, :o) "
+                "ON CONFLICT (key_hash) DO NOTHING"
+            ),
+            {
+                "id": new_id("key"),
+                "t": tenant_id,
+                "p": plaintext[:10],
+                "h": sha256(plaintext),
+                "n": name,
+                "c": channel,
+                "a": assistant_id,
+                "o": origins,
+            },
+        )
 
 
 def _seed_demo_tenant(conn: Connection, settings: Settings) -> None:
@@ -220,6 +253,17 @@ def _seed_demo_tenant(conn: Connection, settings: Settings) -> None:
             "VALUES (:t, 'US', 'USD', :e, 'Demo Organisation', 'manual') ON CONFLICT (tenant_id) DO NOTHING"
         ),
         {"t": tenant_id, "e": DEMO_ADMIN_EMAIL},
+    )
+    # Growth lacks Android; a deal-style override lets the sample app use the demo key (M4-05).
+    conn.execute(
+        text(
+            "INSERT INTO tenant_billing_overrides (tenant_id, entitlements, note, updated_by) VALUES "
+            "(:t, CAST(:e AS jsonb), 'dev demo: all Channels', 'bootstrap') ON CONFLICT (tenant_id) DO NOTHING"
+        ),
+        {
+            "t": tenant_id,
+            "e": json.dumps({"channels": ["hosted", "widget", "api", "wordpress", "android"]}),
+        },
     )
     conn.execute(
         text(

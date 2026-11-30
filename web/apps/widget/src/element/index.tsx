@@ -28,6 +28,7 @@ export class CoduraChatElement extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = STYLES;
     this.mount = document.createElement("div");
+    this.mount.style.height = "100%"; // inline mode fills the host element (e.g. a WordPress block)
     this.root.append(style, this.mount);
   }
 

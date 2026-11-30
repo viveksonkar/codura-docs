@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codura_new_chat">محادثة جديدة</string>
+    <string name="codura_retry">إعادة المحاولة</string>
+    <string name="codura_placeholder">اطرح سؤالاً…</string>
+    <string name="codura_send">إرسال</string>
+    <string name="codura_stop">إيقاف</string>
+    <string name="codura_powered_by">مدعوم من Codura</string>
+    <string name="codura_helpful">مفيد</string>
+    <string name="codura_not_helpful">غير مفيد</string>
+    <string name="codura_prechat_intro">اترك بريدك الإلكتروني لنتواصل معك (اختياري).</string>
+    <string name="codura_email">البريد الإلكتروني</string>
+    <string name="codura_consent">أوافق على التواصل معي بشأن سؤالي.</string>
+    <string name="codura_start">ابدأ المحادثة</string>
+    <string name="codura_skip">تخطي</string>
+</resources>

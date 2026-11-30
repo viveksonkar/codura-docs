@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codura_new_chat">Nouvelle discussion</string>
+    <string name="codura_retry">Réessayer</string>
+    <string name="codura_placeholder">Posez une question…</string>
+    <string name="codura_send">Envoyer</string>
+    <string name="codura_stop">Arrêter</string>
+    <string name="codura_powered_by">Propulsé par Codura</string>
+    <string name="codura_helpful">Utile</string>
+    <string name="codura_not_helpful">Pas utile</string>
+    <string name="codura_prechat_intro">Laissez votre e-mail pour que nous puissions vous recontacter (facultatif).</string>
+    <string name="codura_email">E-mail</string>
+    <string name="codura_consent">J\'accepte d\'être contacté au sujet de ma question.</string>
+    <string name="codura_start">Démarrer</string>
+    <string name="codura_skip">Passer</string>
+</resources>

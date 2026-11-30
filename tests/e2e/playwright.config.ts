@@ -11,7 +11,7 @@ export const MAILPIT_URL = process.env.CODURA_E2E_MAILPIT_URL ?? "http://localho
 
 export default defineConfig({
   testDir: ".",
-  testMatch: ["web-channel/**/*.spec.ts", "admin/**/*.spec.ts", "billing/**/*.spec.ts"],
+  testMatch: ["web-channel/**/*.spec.ts", "admin/**/*.spec.ts", "billing/**/*.spec.ts", "wordpress/**/*.spec.ts"],
   globalSetup: "./global-setup.ts",
   timeout: 240_000,
   expect: { timeout: 90_000 },

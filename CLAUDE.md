@@ -98,6 +98,11 @@ cd backend && uv run python scripts/eval.py       # golden multilingual eval rep
 pnpm -C web install && pnpm -C web -r test && pnpm -C web -r build   # build fails if widget.js > 40 KB gz
 cd tests/e2e && pnpm install --ignore-workspace && pnpm install-browsers && pnpm test  # Playwright, running stack
 COMPOSE_FILE=docker-compose.yml:compose.egress.yml docker compose up -d   # NFR-01 no-egress stack (CI: e2e.yml)
+docker compose --profile wp up -d                 # WordPress + plugin at http://localhost:8081 (admin / wp-admin-local)
+  E2E_WP_URL=http://localhost:8081 pnpm test      # (in tests/e2e) adds WordPress to the parity run
+cd wordpress && docker run --rm -v "$PWD:/app" -w /app composer:2 sh -c "composer install && vendor/bin/phpcs && vendor/bin/phpunit"
+python scripts/build_wp_zip.py                    # dist/codura-docs-chat-<version>.zip (after the web build)
+cd android && ./gradlew testDebugUnitTest :sample:assembleDebug   # JDK 17, ANDROID_HOME=C:\Android\sdk
 ```
 
 Billing: `PAYMENT_PROVIDER=manual` by default (Platform Admin marks invoices paid); Stripe needs

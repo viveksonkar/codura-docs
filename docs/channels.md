@@ -108,6 +108,23 @@ is one chat UI to maintain (ADR-0010).
 
 Local testing: `docker compose --profile wp up -d` gives WordPress at `http://localhost:8081` with
 the plugin mounted.
+- `wp-init` (`deploy/wordpress/init.sh`) installs the site (`admin` / `wp-admin-local`).
+- It points the plugin at the demo Tenant's dev-only key
+  `pk_demo_wordpress_local_only_…`, whose Allowed Origins are `:8081`.
+- It creates `/inline-help/` (block) and `/shortcode-help/` (`[codura_chat lang="hi"]`).
+
+**Frozen contract (M4-00):**
+- Option `codura_chat_options`, with keys `api_url`, `channel_key` (must match `pk_…`; secret keys
+  are refused), `mode` (`launcher` | `none`), `position`, `title`, `accent`, `language`
+  (`auto` + the 7 UI languages), `show_on` (`all` | `include` | `exclude`), `include_pages`, and
+  `exclude_pages` (ids or slugs).
+- Shortcode attributes: `title`, `lang`, `accent`, `height` (320–1200).
+- Block `codura/chat`: same attributes, rendered server-side through the shortcode.
+- An inline chat on a page hides the launcher there.
+- The constant `CODURA_CHAT_SERVER_API_URL` sets the API address used by WordPress itself for
+  "Test connection", when it differs from the browser address (Docker).
+- The zip bundles the Widget build as `assets/widget.js` (`scripts/build_wp_zip.py`). Without it,
+  the plugin loads `${api_url}/widget/v1/widget.js`.
 
 ## 5. Android SDK (`android/`) — M4
 
@@ -119,8 +136,23 @@ the plugin mounted.
 
 - `minSdk 24`. The emulator reaches the host stack at `http://10.0.2.2:8080`. Cleartext is allowed
   only in the debug build.
-- `android` keys aren't Origin-checked. They rely on rate limits and optional package-name and
-  signing-cert headers.
+- `android` keys aren't Origin-checked; they rely on the SEC-06 rate limits. Package-name and
+  signing-cert headers are deferred to M6 hardening: they are spoofable by anyone holding the APK, so
+  they add little over a publishable key plus rate limits.
+
+**Frozen API (M4-00):**
+- `CoduraChatClient(apiUrl, channelKey, store)` refuses non-`pk_` keys. Methods:
+  - `config()`
+  - `stream(question, visitorEmail?, consent?): Flow<ChatEvent>` (cold; cancelling it cancels the HTTP call)
+  - `history()` (404 forgets the Conversation)
+  - `feedback(messageId, ±1, note?)`
+  - `reset()`
+  - `conversationId()`
+- `ChatEvent` is `Meta` | `Delta` | `Citations` | `Done` | `Error`; unknown events are ignored.
+- `DataStoreChatStore` keeps the Visitor and Conversation ids per Channel Key (hashed).
+- UI: `ChatController` (platform-independent state), `CoduraChatScreen`, and
+  `CoduraChatActivity.start(context, apiUrl, key)`.
+- The sample app defaults to the demo Tenant's dev-only key `pk_demo_android_local_only_…`.
 
 ## 6. Channel parity checklist (FR-45)
 

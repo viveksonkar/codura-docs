@@ -30,6 +30,7 @@ button { cursor: pointer; }
   height: min(640px, calc(100vh - 110px)); border-radius: var(--_radius); box-shadow: 0 12px 40px rgba(0,0,0,.25);
   border: 1px solid var(--_line); }
 .mode-launcher .panel.pos-right { right: 20px; } .mode-launcher .panel.pos-left { left: 20px; }
+.mode-inline { height: 100%; }
 .mode-inline .panel { width: 100%; height: 100%; min-height: 420px; border: 1px solid var(--_line); border-radius: var(--_radius); }
 .fullpage .panel { border: 0; border-radius: 0; min-height: 100vh; min-height: 100dvh; }
 @media (max-width: 480px) { .mode-launcher .panel { inset: 0; width: 100vw; height: 100dvh; border-radius: 0; bottom: 0; } }
@@ -41,7 +42,7 @@ button { cursor: pointer; }
 .icon-btn:hover { background: rgba(255,255,255,.18); }
 .icon-btn svg { width: 18px; height: 18px; }
 
-.body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--_bg); }
+.body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: var(--_bg); }
 .row { display: flex; } .row.user { justify-content: flex-end; }
 .bubble { max-width: 86%; padding: 9px 12px; border-radius: 14px; overflow-wrap: anywhere; }
 .user .bubble { background: var(--_accent); color: var(--_on-accent); border-end-end-radius: 4px; white-space: pre-wrap; }
