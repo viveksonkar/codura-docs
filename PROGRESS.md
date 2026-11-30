@@ -9,11 +9,11 @@ first.
 
 | | |
 |---|---|
-| Phase | M0–M3 done: MVP + **monetisation** (Plans, quotas, invoices, Stripe adapter, finance, Custom LLM) |
-| Current milestone | M4 WordPress plugin & Android, [ledger/M4.md](./docs/ledger/M4.md) (decomposed) |
-| Next Task(s) | M4-00 Channel contract freeze, then Wave 1: M4-01, M4-02, M4-03 |
-| Blocked | Live Stripe test-mode run (M3-06) waits for the owner's test keys; adapter and webhooks are tested against mocked HTTPS |
-| Last updated | 2026-11-24 |
+| Phase | M0–M4 done: MVP, monetisation, **WordPress plugin and Android SDK** |
+| Current milestone | M5 Quality & cost optimisation, [ledger/M5.md](./docs/ledger/M5.md) (decomposed) |
+| Next Task(s) | M5-00 eval gate, then Wave 1: M5-01, M5-02, M5-03, M5-05 |
+| Blocked | Live Stripe test-mode run waits for the owner's test keys |
+| Last updated | 2026-11-30 |
 
 **Runs today on the dev box (GTX 1060 6 GB):** `docker compose up -d` → Admin Console at
 http://localhost:8080. Signup → email verification (Mailpit :8025) → Knowledge Bases → upload
@@ -80,9 +80,11 @@ Visitor emails. **Billing:**
   - PHP 8.3 is installed at
     `%LOCALAPPDATA%\Microsoft\WinGet\Packages\PHP.PHP.NTS.8.3_*`, but the machine PATH lists WAMP's
     PHP 5.6 first. Fixing that needs an elevated shell.
-  - Composer isn't installed yet.
-  - The Android SDK is at `C:\Android\sdk` (platform 35, build-tools 35, platform-tools; JDK 17),
-    with no emulator image yet.
+  - Composer isn't needed on the host: plugin tooling runs in the `composer:2` Docker image.
+  - The Android SDK is at `C:\Android\sdk` (platform 35, build-tools 35, platform-tools, emulator
+    with AVD `codura35`; JDK 17). Gradle runs through the wrapper.
+- **Docker image caching:** uv reused a stale wheel of our own package when only source files
+  changed. `backend/Dockerfile` now reinstalls `codura-docs` on every build.
 
 ## Session log
 
@@ -93,6 +95,28 @@ Visitor emails. **Billing:**
 - **Learned / changed in spec:** … (link ADRs or doc sections edited)
 - **Next:** …
 -->
+
+### 2026-11-30 — M4 WordPress plugin & Android complete; M5 decomposed
+- **Did:**
+  - WordPress plugin `codura-docs-chat`: settings + server-side Test connection, launcher with page
+    rules, `[codura_chat]` shortcode, `codura/chat` block, uninstall.
+  - `wp` compose profile (WordPress on :8081), zip builder, `wordpress.yml` CI.
+  - Android `:codura-chat` (SSE Flow client, DataStore per key), `:codura-chat-ui` (Compose screen,
+    7 languages, Markwon without HTML), `:sample`, `android.yml` CI.
+  - Dev-only demo WordPress and Android keys; the demo Tenant has an override for all Channels.
+  - Widget fix: inline mode now fills its host element (found through the WordPress block).
+  - Committed M3 (`90cb980`) and the first M4 commit (`36aefa6`).
+- **Verified:**
+  - Plugin: PHPUnit 4, PHPCS clean.
+  - Playwright: parity checklist on Hosted, Widget and WordPress; WordPress settings/page-rule tests.
+  - Android: 10 JVM tests; the parity checklist passes on an API 35 emulator with real models.
+  - Backend: 122 pass (+ Plan gating for `wordpress`/`android`); smoke 9/9.
+- **Learned / changed in spec:**
+  - channels.md §4–§5 hold the frozen plugin and Android contracts.
+  - Android package/cert headers are deferred to M6 (spoofable).
+  - Compose lazy lists don't compose off-screen items, so UI tests wait for text, not counts.
+- **State:** branch `task/m4-channels`, pushed.
+- **Next:** M5-00 eval gate.
 
 ### 2026-11-24 — M3 Monetisation complete; M4 decomposed; M4 toolchains installed
 - **Did:**

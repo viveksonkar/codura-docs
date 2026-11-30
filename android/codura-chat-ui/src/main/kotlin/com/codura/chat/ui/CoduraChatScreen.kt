@@ -51,6 +51,9 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -167,6 +170,8 @@ private fun MarkdownText(markdown: String) {
     val markwon = remember(context) { Markwon.create(context) } // core only: no HTML plugin (SEC-07)
     val color = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
     AndroidView(
+        // Expose the Markdown source to Compose semantics (UI tests); the TextView stays the reader.
+        modifier = Modifier.testTag("codura-answer").semantics { text = AnnotatedString(markdown) },
         factory = { TextView(it).apply { movementMethod = LinkMovementMethod.getInstance(); textDirection = TextView.TEXT_DIRECTION_FIRST_STRONG } },
         update = { tv -> tv.setTextColor(color); markwon.setMarkdown(tv, markdown) },
     )

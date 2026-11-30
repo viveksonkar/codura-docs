@@ -14,6 +14,7 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         // Emulator → host compose stack; demo Tenant's dev-only Android key (bootstrap.py).
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "DEFAULT_API", "\"http://10.0.2.2:8080\"")
         buildConfigField("String", "DEFAULT_KEY", "\"pk_demo_android_local_only_000000000000000000000000\"")
     }
@@ -45,4 +46,9 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
     implementation(libs.core.ktx)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
