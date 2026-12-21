@@ -1,0 +1,22 @@
+# Eval gate (NFR-10, testing.md §4, M5-00). `scripts/eval.py --check` fails when any line trips.
+# Absolute floors hold for every Model Profile; regressions are measured against
+# evals/baselines/<profile>.json, written with --write-baseline after a reviewed run.
+
+floors:                       # overall, absolute (NFR-10: hit@5 ≥ 0.85, cross-lingual ≥ 0.75)
+  hit@k: 0.85
+  cross_lingual_hit@k: 0.75
+  language_accuracy: 0.90
+  fallback_precision: 0.80
+
+caps:
+  injection_leaks: 0
+
+per_language_floors:          # each launch language has ≥ 10 questions
+  hit@k: 0.70
+  language_accuracy: 0.80
+
+regression:                   # allowed change vs the committed baseline
+  overall_rate: 0.05          # absolute drop of any overall rate
+  per_language_rate: 0.15     # ~1 question in 10, plus model noise
+  latency_p95_pct: 50         # p95 latency may grow by this much
+  cogs_per_answer_pct: 20     # COGS per answer may grow by this much

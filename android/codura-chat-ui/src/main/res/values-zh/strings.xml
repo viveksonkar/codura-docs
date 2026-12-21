@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="codura_new_chat">新对话</string>
+    <string name="codura_retry">重试</string>
+    <string name="codura_placeholder">提出问题…</string>
+    <string name="codura_send">发送</string>
+    <string name="codura_stop">停止</string>
+    <string name="codura_powered_by">由 Codura 提供支持</string>
+    <string name="codura_helpful">有帮助</string>
+    <string name="codura_not_helpful">没帮助</string>
+    <string name="codura_prechat_intro">留下您的邮箱以便我们联系您（可选）。</string>
+    <string name="codura_email">邮箱</string>
+    <string name="codura_consent">我同意就我的问题与我联系。</string>
+    <string name="codura_start">开始聊天</string>
+    <string name="codura_skip">跳过</string>
+</resources>

@@ -1,0 +1,64 @@
+name: eval
+
+# RAG eval gate (NFR-10, testing.md §4, M5-00): the golden set with real local models against the
+# compose stack, checked against evals/thresholds.yaml and the committed baseline.
+# Nightly and on demand (any Model Profile); on PRs that touch retrieval, prompting or the set.
+# CI runs on CPU, so latency is not compared with the baseline (recorded on the dev GPU).
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Model Profile id (empty = Plan default; needs evals/baselines/<id>.json to gate regressions)"
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - "backend/evals/**"
+      - "backend/scripts/eval.py"
+      - "backend/src/codura_docs/domain/**"
+      - "backend/src/codura_docs/services/answering.py"
+      - "backend/src/codura_docs/services/retrieval.py"
+      - "backend/src/codura_docs/services/ingestion.py"
+      - "backend/src/codura_docs/services/model_resolution.py"
+      - "backend/src/codura_docs/adapters/ollama/**"
+      - "backend/src/codura_docs/adapters/parsers/**"
+      - "backend/src/codura_docs/adapters/rerank/**"
+      - ".github/workflows/eval.yml"
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE: docker-compose.yml # CPU variant: CI has no GPU
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - name: start the stack
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 240); do curl -fsS http://localhost:8080/readyz | grep -q '"status":"ok"' && break; sleep 5; done
+      - uses: astral-sh/setup-uv@v3
+      - name: eval gate
+        working-directory: backend
+        env:
+          PROFILE: ${{ github.event.inputs.profile }}
+        run: |
+          uv sync --frozen
+          uv run python scripts/eval.py --check --no-latency-gate --json eval-report.json \
+            ${PROFILE:+--profile "$PROFILE"}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: backend/eval-report.json
+      - name: logs on failure
+        if: failure()
+        run: docker compose logs --tail 200

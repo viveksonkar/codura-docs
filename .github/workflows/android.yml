@@ -1,0 +1,30 @@
+name: android
+
+on:
+  push:
+    paths: ["android/**", "docs/specs/fixtures/sse/**", ".github/workflows/android.yml"]
+  pull_request:
+    paths: ["android/**", "docs/specs/fixtures/sse/**"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - run: ./gradlew --no-daemon testDebugUnitTest lintDebug :sample:assembleDebug
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-reports
+          path: |
+            android/**/build/reports/**
+            android/sample/build/outputs/apk/debug/*.apk
