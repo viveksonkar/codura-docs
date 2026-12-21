@@ -7,6 +7,10 @@ updates:
     directory: /web
     schedule: { interval: weekly }
     ignore:
+      # Vite 7+ needs Node >= 20.19; CI, web/Dockerfile and the dev box are on Node 20.18 (EOL).
+      # Lift this with the Node 22 move.
+      - dependency-name: vite
+        update-types: ["version-update:semver-major"]
       # marked 16+ adds ~7 KB gz to widget.js; the budget is 40 KB (NFR, web build).
       - dependency-name: marked
         update-types: ["version-update:semver-major"]
