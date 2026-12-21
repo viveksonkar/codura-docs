@@ -54,7 +54,7 @@ jobs:
           uv sync --frozen
           uv run python scripts/eval.py --check --no-latency-gate --json eval-report.json \
             ${PROFILE:+--profile "$PROFILE"}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: eval-report
