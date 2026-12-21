@@ -6,9 +6,28 @@ updates:
   - package-ecosystem: npm
     directory: /web
     schedule: { interval: weekly }
+    ignore:
+      # Needs a Vite 6.4+ upgrade (and Node >= 20.18) first.
+      - dependency-name: vitest
+        update-types: ["version-update:semver-major"]
+      # marked 16+ adds ~7 KB gz to widget.js; the budget is 40 KB (NFR, web build).
+      - dependency-name: marked
+        update-types: ["version-update:semver-major"]
+      # 3.3+ fails the SEC-07 sanitiser tests under happy-dom and the widget budget; patch only.
+      - dependency-name: dompurify
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # React 19 must move react, react-dom and both @types together (a manual upgrade).
+      - dependency-name: "react*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /backend
     schedule: { interval: weekly }
+    ignore:
+      # pyproject.toml pins Python >=3.12,<3.14; take patch updates of the base image only.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
