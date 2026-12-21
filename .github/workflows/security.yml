@@ -28,7 +28,8 @@ jobs:
       - name: pip-audit
         run: |
           uv export --frozen --no-dev --no-hashes --format requirements-txt > /tmp/requirements.txt
-          uvx pip-audit --strict -r /tmp/requirements.txt
+          # The export pins every transitive dependency, so audit it as-is (no temporary venv).
+          uvx pip-audit --strict --no-deps --disable-pip -r /tmp/requirements.txt
 
   node-deps:
     runs-on: ubuntu-latest

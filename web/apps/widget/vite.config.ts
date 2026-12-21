@@ -5,7 +5,8 @@
  *   --mode hosted → dist/hosted.js (Hosted Chat Page bootstrap)
  * public/ (hosted.html, demo.html) is copied into dist/. nginx serves dist/ at /widget/v1/.
  */
-import { defineConfig } from "vite";
+import { fileURLToPath } from "node:url";
+import { defineConfig, searchForWorkspaceRoot } from "vite";
 
 export default defineConfig(({ mode }) => {
   const hosted = mode === "hosted";
@@ -27,6 +28,16 @@ export default defineConfig(({ mode }) => {
             formats: ["iife", "es"],
             fileName: (format) => (format === "es" ? "widget.esm.js" : "widget.js"),
           },
+    },
+    // Vite 6 only serves files inside the workspace; the tests read the shared SSE fixtures
+    // (docs/specs/fixtures/sse, also used by Android), so allow exactly that folder.
+    server: {
+      fs: {
+        allow: [
+          searchForWorkspaceRoot(fileURLToPath(new URL(".", import.meta.url))),
+          fileURLToPath(new URL("../../../docs/specs/fixtures/sse", import.meta.url)),
+        ],
+      },
     },
     test: { environment: "happy-dom" },
   };

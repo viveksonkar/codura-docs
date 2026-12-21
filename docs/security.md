@@ -69,3 +69,9 @@ that renders model or Document text. **Tenant isolation is the top security prop
 | Metering idempotency and reconciliation under retries/concurrency | `tests/integration/test_metering.py` | M1 |
 | Webhook forgery/replay, Tenant attempts to alter Plans/usage | `tests/integration/test_billing_security.py` | M3 |
 | SAST / dependency / secret scanning | `.github/workflows/security.yml` | M0 |
+
+**Audit exceptions.** Each one needs a reason and a way out. Review it when the blocker changes.
+
+| Advisory | Package | Why it doesn't apply | Exit |
+|---|---|---|---|
+| CVE-2026-144292 (GHSA-hrxw-jjj6-2g2j), recorded 2026-12-21 | `dompurify` < 3.5.0 (`web/package.json` → `pnpm.auditConfig`) | It only affects `SAFE_FOR_TEMPLATES`, which no sanitiser call uses. We stay on 3.2.x because under happy-dom 3.5.x fails the SEC-07 tests (it keeps `onerror` and drops links), and it takes `widget.js` past its 40 KB budget | Move to 3.5+ once the sanitiser tests pass on it (or run under a real browser) and the bundle fits |

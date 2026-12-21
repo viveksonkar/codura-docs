@@ -9,5 +9,12 @@
   },
   "engines": {
     "node": ">=20.18"
+  },
+  "pnpm": {
+    "auditConfig": {
+      "ignoreCves": [
+        "CVE-2026-144292"
+      ]
+    }
   }
 }

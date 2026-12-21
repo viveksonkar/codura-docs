@@ -62,6 +62,8 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: build chat-client first (the apps take its types from dist/)
+        run: pnpm -C packages/chat-client build
       - run: pnpm -r typecheck
       - run: pnpm -r test
       - run: pnpm -r build
