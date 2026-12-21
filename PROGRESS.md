@@ -13,7 +13,7 @@ first.
 | Current milestone | M5 Quality & cost optimisation, [ledger/M5.md](./docs/ledger/M5.md) (decomposed) |
 | Next Task(s) | Wave 1: M5-01, M5-02, M5-03, M5-05 (M5-00 eval gate done) |
 | Blocked | Live Stripe test-mode run waits for the owner's test keys |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-21 |
 
 **Runs today on the dev box (GTX 1060 6 GB):** `docker compose up -d` → Admin Console at
 http://localhost:8080. Signup → email verification (Mailpit :8025) → Knowledge Bases → upload
@@ -95,6 +95,30 @@ Visitor emails. **Billing:**
 - **Learned / changed in spec:** … (link ADRs or doc sections edited)
 - **Next:** …
 -->
+
+### 2026-12-21 — Merge to main, stub payments, dependency sweep, CI green
+- **Did:**
+  - Merged M2–M5-00 into `main` and deleted all task branches. Work now lands on `main` directly
+    (owner's preference).
+  - `PAYMENT_PROVIDER=stub` for local testing: it settles every invoice at 0 charged and is refused
+    in production (specs/billing.md §8). Stripe is invite-only in India; Razorpay is the planned
+    real provider (it needs an ADR amending ADR-0026, plus test keys).
+  - Dependabot sweep: GitHub Actions to current majors; backend patches + cryptography 51; Python
+    3.12.15 image; TypeScript 7, Preact 11, qrcode-generator 2, marked 15.0.12.
+  - Rejected with ignore rules: Python 3.15, React 19 (partial), marked 16+, dompurify 3.3+.
+  - Web toolchain: Vite 6.4, Vitest 4, happy-dom 21, which clears the critical dev-tooling
+    advisories.
+  - CI fixes: chat-client is built before the typecheck; `gradlew` is executable; pip-audit runs
+    without a temporary venv and leaves out the project itself.
+- **Verified:**
+  - Backend: 140 pass with Postgres.
+  - Web: 54 Vitest; widget 38.8 KB gz.
+  - Playwright: 11 pass on `stub`; billing also passes on `manual`. Smoke 9/9.
+- **Learned:**
+  - dompurify 3.5 fails our SEC-07 tests under happy-dom (it keeps `onerror`) and breaks the widget
+    budget. We stay on 3.2.7 with a documented audit exception (security.md §4).
+  - Local `.env` uses `stub`. `scripts/smoke.*` and e2e pass on both `stub` and `manual`.
+- **Next:** Wave 1 of M5. Razorpay adapter once the owner has test keys.
 
 ### 2026-11-30 — M5-00 eval gate
 - **Did:**
