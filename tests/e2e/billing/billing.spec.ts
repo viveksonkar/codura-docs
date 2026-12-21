@@ -1,6 +1,6 @@
 ﻿/**
  * Billing UI e2e (M3-13): a Trial Tenant in India upgrades to Starter in INR through the
- * `manual` provider, the Platform Admin marks the invoice paid, and the platform pages (Plans with
+ * `manual` provider, the Platform Admin marks the invoice paid (`stub`: already paid, step skipped), and the platform pages (Plans with
  * the margin check, Finance, Invoices) render. Runs against the compose stack.
  */
 import { expect, test } from "@playwright/test";
@@ -26,20 +26,25 @@ test("Trial → Starter in INR, invoice paid by the Platform Admin", async ({ pa
   await page.getByRole("button", { name: "Choose Starter" }).click();
   await expect(page.getByText("Plan updated.")).toBeVisible();
   await expect(page.locator(".card.plan.current")).toContainText("Starter");
+  // `manual` leaves the invoice open for a Platform Admin; `stub` (local testing) settles it at once.
+  const billing = await (await page.request.get("/api/admin/billing")).json();
+  const provider: string = billing.provider.name;
   const row = page.locator("table tbody tr", { hasText: "proration" }).first();
   await expect(row).toContainText("₹");
-  await expect(row).toContainText("open");
+  await expect(row).toContainText(provider === "stub" ? "paid" : "open");
 
-  // Platform Admin records the payment.
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByLabel("Email").fill("platform@local.test");
   await page.getByLabel("Password").fill("admin");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("link", { name: "Invoices" }).click();
-  const invoice = page.locator("table tbody tr", { hasText: "Other E2E" }).first();
-  page.once("dialog", (d) => void d.accept("upi"));
-  await invoice.getByRole("button", { name: "Mark paid" }).click();
-  await expect(page.getByText("Marked paid")).toBeVisible();
+  if (provider !== "stub") {
+    // Platform Admin records the payment.
+    await page.getByRole("link", { name: "Invoices" }).click();
+    const invoice = page.locator("table tbody tr", { hasText: "Other E2E" }).first();
+    page.once("dialog", (d) => void d.accept("upi"));
+    await invoice.getByRole("button", { name: "Mark paid" }).click();
+    await expect(page.getByText("Marked paid")).toBeVisible();
+  }
 
   await page.getByRole("link", { name: "Plans" }).click();
   await expect(page.locator("table tbody tr", { hasText: "Growth" })).toContainText("above floor");
