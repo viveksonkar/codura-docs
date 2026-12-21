@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cp .env.example .env
       - name: build images
         run: docker compose build migrate web
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cp .env.example .env
       - name: start the stack
         run: |
@@ -65,7 +65,7 @@ jobs:
           for i in $(seq 1 240); do curl -fsS http://localhost:8080/readyz | grep -q '"status":"ok"' && break; sleep 5; done
       - name: smoke
         run: bash scripts/smoke.sh
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
         with:
           version: 9.15.0
       - uses: actions/setup-node@v4

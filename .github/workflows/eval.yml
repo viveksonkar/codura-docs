@@ -39,13 +39,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: cp .env.example .env
       - name: start the stack
         run: |
           docker compose up -d --build
           for i in $(seq 1 240); do curl -fsS http://localhost:8080/readyz | grep -q '"status":"ok"' && break; sleep 5; done
-      - uses: astral-sh/setup-uv@v3
+      - uses: astral-sh/setup-uv@v7
       - name: eval gate
         working-directory: backend
         env:
