@@ -269,6 +269,10 @@ class Registry:
                     s.stripe_webhook_secret.get_secret_value(),
                     api_base=s.stripe_api_base,
                 )
+            elif s.payment_provider == "stub":
+                from codura_docs.adapters.payments.stub import StubPaymentProvider
+
+                self._payments = StubPaymentProvider()
             else:
                 from codura_docs.adapters.payments.manual import ManualPaymentProvider
 

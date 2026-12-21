@@ -37,6 +37,20 @@ def test_production_accepts_real_secrets() -> None:
     ).validate_for_production()
 
 
+def test_production_refuses_stub_payments() -> None:
+    with pytest.raises(ConfigError, match="PAYMENT_PROVIDER=stub"):
+        Settings(
+            app_env="production",
+            session_secret="s" * 40,
+            secrets_master_key=KEY_A,
+            bootstrap_platform_admin_password="a-strong-password",
+            db_app_password="x1",
+            db_worker_password="x2",
+            db_platform_password="x3",
+            payment_provider="stub",
+        ).validate_for_production()
+
+
 def test_repo_model_config_is_valid_and_licensed() -> None:
     cfg = load_model_config(Path(__file__).parents[3] / "config" / "models.yaml")
     assert cfg.default_profile == "local-default"

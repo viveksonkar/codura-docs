@@ -188,7 +188,7 @@ several workers never enqueue twice.
 
 ```python
 class PaymentProvider(Protocol):
-    name: str                      # 'manual' | 'stripe'
+    name: str                      # 'manual' | 'stub' | 'stripe'
     immediate_upgrades: bool       # manual: True (no redirect)
     async def ensure_customer(self, account: BillingAccount) -> str: ...
     async def create_checkout(self, req: CheckoutRequest) -> CheckoutSession: ...
@@ -203,9 +203,14 @@ class PaymentProvider(Protocol):
 - `invoice_payment_failed`
 - `ignored`
 
+`stub` is for local testing only: like `manual` it applies upgrades immediately, but
+`report_invoice` returns `paid` for every invoice (nothing is collected), so the whole billing
+cycle runs without a Platform Admin. It has no webhooks or portal, and
+`Settings.validate_for_production` refuses it.
+
 `verify_webhook` raises `WebhookVerificationError` on a bad signature or a timestamp older than
-5 minutes. The contract suite (`tests/contract/test_payment_contract.py`) runs against `manual`
-and `stripe` (with a mocked HTTPS transport and the signing scheme). It covers:
+5 minutes. The contract suite (`tests/contract/test_payment_contract.py`) runs against `manual`,
+`stub` and `stripe` (with a mocked HTTPS transport and the signing scheme). It covers:
 - idempotent `ensure_customer`;
 - checkout returning a URL or the immediate flag;
 - `report_invoice` amounts equal to our lines;

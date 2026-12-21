@@ -165,7 +165,8 @@ class Settings(BaseSettings):
     trust_forwarded_for: bool = True  # Caddy is the only entry point (ADR-0013)
 
     # Payments (specs/billing.md §8, ADR-0026). `manual` makes no network calls (NFR-01).
-    payment_provider: Literal["manual", "stripe"] = "manual"
+    # `stub` (local testing only) collects nothing and marks every invoice paid.
+    payment_provider: Literal["manual", "stub", "stripe"] = "manual"
     stripe_secret_key: SecretStr | None = None
     stripe_webhook_secret: SecretStr | None = None
     stripe_api_base: str = "https://api.stripe.com"
@@ -190,6 +191,8 @@ class Settings(BaseSettings):
             secret: SecretStr = getattr(self, name)
             if secret.get_secret_value().startswith("codura_"):
                 problems.append(f"{name.upper()} uses the development default")
+        if self.payment_provider == "stub":
+            problems.append("PAYMENT_PROVIDER=stub marks invoices paid without collecting money")
         if problems:
             raise ConfigError("refusing to start in production: " + "; ".join(problems))
 

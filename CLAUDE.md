@@ -105,7 +105,8 @@ python scripts/build_wp_zip.py                    # dist/codura-docs-chat-<versi
 cd android && ./gradlew testDebugUnitTest :sample:assembleDebug   # JDK 17, ANDROID_HOME=C:\Android\sdk
 ```
 
-Billing: `PAYMENT_PROVIDER=manual` by default (Platform Admin marks invoices paid); Stripe needs
+Billing: `PAYMENT_PROVIDER=manual` by default (Platform Admin marks invoices paid); `stub` for local
+testing settles every invoice at 0 charged (refused in production); Stripe needs
 `STRIPE_SECRET_KEY` + `STRIPE_WEBHOOK_SECRET` (test mode), webhook `/api/webhooks/payments/stripe`.
 Hosted Chat Page: http://localhost:8080/c/demo/help · Widget demo: http://localhost:8080/demo/ (dev only).
 Host-side backend tools live in `backend/.venv/Scripts/` when `uv` isn't on PATH.

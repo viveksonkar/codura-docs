@@ -1,4 +1,4 @@
-"""PaymentProvider contract (specs/billing.md §8, SEC-20): `manual` and `stripe` (mocked HTTPS).
+"""PaymentProvider contract (specs/billing.md §8, SEC-20): `manual`, `stub` and `stripe` (mocked HTTPS).
 
 Replay of a processed event is covered by the dedupe table in tests/integration/test_billing.py.
 """
@@ -16,6 +16,7 @@ import pytest
 
 from codura_docs.adapters.payments.manual import ManualPaymentProvider
 from codura_docs.adapters.payments.stripe import StripePaymentProvider, sign
+from codura_docs.adapters.payments.stub import StubPaymentProvider
 from codura_docs.ports.payments import (
     BillingAccount,
     CheckoutRequest,
@@ -67,10 +68,12 @@ class FakeStripe:
         return httpx.Response(200, json=body)
 
 
-@pytest.fixture(params=["manual", "stripe"])
+@pytest.fixture(params=["manual", "stub", "stripe"])
 def provider(request: pytest.FixtureRequest) -> Iterator[PaymentProvider]:
     if request.param == "manual":
         yield ManualPaymentProvider()
+    elif request.param == "stub":
+        yield StubPaymentProvider()
     else:
         yield StripePaymentProvider(
             "sk_test_x",
@@ -183,4 +186,11 @@ def test_stripe_webhook_parses_signed_events() -> None:
 
 async def test_portal(provider: PaymentProvider) -> None:
     url = await provider.customer_portal_url("cus_1", "http://x/billing")
-    assert (url is None) == (provider.name == "manual")
+    assert (url is None) == (provider.name in ("manual", "stub"))
+
+
+async def test_stub_settles_every_invoice_without_charging() -> None:
+    stub = StubPaymentProvider()
+    assert await stub.ensure_customer(ACCOUNT) == f"stub_cus_{ACCOUNT.tenant_id}"
+    ref = await stub.report_invoice(DRAFT)
+    assert (ref.status, ref.provider_invoice_id, ref.hosted_url) == ("paid", "stub_in_bill_1", None)

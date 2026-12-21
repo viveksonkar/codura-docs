@@ -19,7 +19,7 @@ MAX_BODY = 512 * 1024
 @router.post("/payments/{provider}")
 async def payment_webhook(provider: str, request: Request) -> dict[str, str]:
     payments = request.app.state.registry.payments()
-    if provider != payments.name or payments.name == "manual":
+    if provider != payments.name or payments.name in ("manual", "stub"):
         raise ApiError(404, "not_found", "Unknown payment provider")
     body = await request.body()
     if len(body) > MAX_BODY:

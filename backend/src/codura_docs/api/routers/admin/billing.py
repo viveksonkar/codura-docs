@@ -60,7 +60,7 @@ async def overview(request: Request, a: TenantAccess = READ) -> dict[str, Any]:
         "overage_spend_micros": spend,
         "account": _account_out(account),
         "invoices": invoices,
-        "provider": {"name": provider.name, "portal": provider.name != "manual"},
+        "provider": {"name": provider.name, "portal": provider.name not in ("manual", "stub")},
     }
 
 
