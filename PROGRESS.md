@@ -11,7 +11,7 @@ first.
 |---|---|
 | Phase | M0–M4 done: MVP, monetisation, **WordPress plugin and Android SDK** |
 | Current milestone | M5 Quality & cost optimisation, [ledger/M5.md](./docs/ledger/M5.md) (decomposed) |
-| Next Task(s) | M5-00 eval gate, then Wave 1: M5-01, M5-02, M5-03, M5-05 |
+| Next Task(s) | Wave 1: M5-01, M5-02, M5-03, M5-05 (M5-00 eval gate done) |
 | Blocked | Live Stripe test-mode run waits for the owner's test keys |
 | Last updated | 2026-11-30 |
 
@@ -95,6 +95,24 @@ Visitor emails. **Billing:**
 - **Learned / changed in spec:** … (link ADRs or doc sections edited)
 - **Next:** …
 -->
+
+### 2026-11-30 — M5-00 eval gate
+- **Did:**
+  - Golden set moved to `backend/evals/golden.yaml`: one Document per launch language, 74 questions
+    (≥ 10 per language) with cross-lingual, follow-up, fallback and injection cases.
+  - `evals/gate.py` (scoring + gate), `thresholds.yaml` (NFR-10 floors, regression tolerances),
+    `baselines/default.json`; `scripts/eval.py --check/--profile/--write-baseline`; `eval.yml`.
+  - Fix: the Playground `debug` event no longer names the Model Profile (ADR-0019).
+  - Opened PR #20 (M2–M4 into `main`).
+- **Verified:** real-model run on the dev GPU: hit@k 0.954, cross-lingual 0.951, Answer Language
+  1.0, fallback precision 1.0, follow-ups 1.0, 0 injection leaks, p95 4.3 s; gate unit tests.
+- **Learned:**
+  - "What does error E17 mean?" falls back in en/es/zh while E42 works: short codes rank below the
+    relevance floor. Candidate for M5-03 (reranker) or hybrid weighting.
+  - Local Ollama profiles are priced at 0, so COGS per answer is 0 on the default profile and the
+    COGS gate only bites on priced profiles. M5-02 should add tokens per answer as the cost signal.
+  - CI runs on CPU, so `eval.yml` skips the latency comparison (`--no-latency-gate`).
+- **Next:** Wave 1 (M5-01 answer cache, M5-02 cost routing, M5-03 reranker, M5-05 retention).
 
 ### 2026-11-30 — M4 WordPress plugin & Android complete; M5 decomposed
 - **Did:**

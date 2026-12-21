@@ -33,7 +33,12 @@ def to_sse(event: AnswerEvent, *, include_debug: bool) -> bytes | None:
     if isinstance(event, Failed):
         return encode("error", asdict(event))
     if isinstance(event, Debug):
-        return encode("debug", asdict(event)) if include_debug else None
+        if not include_debug:
+            return None
+        # Tenants never see which model answered (ADR-0019): the profile stays server-side.
+        return encode(
+            "debug", {"standalone_query": event.standalone_query, "retrieval": event.retrieval}
+        )
     return None
 
 

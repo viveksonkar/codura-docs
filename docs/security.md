@@ -62,7 +62,7 @@ that renders model or Document text. **Tenant isolation is the top security prop
 | Key-type, Origin and Tenant matrix for every public route | `tests/integration/test_public_auth.py` | M2 |
 | Malicious file corpus: zip bomb, decompression-bomb PNG, huge TIFF, encrypted PDF, polyglots | `tests/integration/test_upload_hostile.py` | M1 |
 | XSS payloads in answers/Citations rendered by Widget and Hosted Page | Vitest + Playwright | M2 |
-| Prompt-injection and multilingual injection eval cases | `tests/eval/golden/` | M1 |
+| Prompt-injection and multilingual injection eval cases | `backend/evals/golden.yaml` (gated: zero leaks) | M1, gate M5 |
 | Egress-blocked full flow (NFR-01) | CI job, internal network | M1 |
 | Role matrix (Tenant User read-only, platform routes platform-only) | `tests/integration/test_roles.py` | M1 |
 | Signup abuse (rate limits, enumeration, unverified restrictions) | `tests/integration/test_signup.py` | M1 |

@@ -131,12 +131,12 @@ dropping them would answer a Visitor who switched language in the previous turn'
 
 ## 4. Quality loop
 
-- `backend/tests/eval/golden/`: sample Documents in several languages, including a scanned PDF and
-  a photo, plus `questions.yaml` (question, language, expected Document and page, must-contain
-  phrases, or `expect_fallback: true`). It covers same-language, cross-lingual, OCR and injection
-  cases.
-- `uv run codura-docs eval` reports hit@k, MRR, fallback precision, answer-language accuracy, and
-  per-language breakdowns.
+- `backend/evals/golden.yaml`: one Document per launch language and ≥ 10 questions per language
+  (expected Document, must-contain phrases, fallback, follow-up and injection cases); see
+  testing.md §4.
+- `scripts/eval.py` reports hit@k, fallback precision, Answer Language, follow-up and cross-lingual
+  accuracy, latency and COGS per answer, overall and per language, and gates CI against the
+  committed baseline (`eval.yml`).
 - Admin Playground inspection and Visitor feedback feed new golden cases.
 
 ## 5. Tunables (Assistant-level unless noted)
