@@ -6,7 +6,8 @@
 import { useState } from "react";
 import { LANGUAGES, del } from "../../api";
 import { Link } from "../../router";
-import { Alert, errorText, useData, when } from "../../ui";
+import { Alert, Bar, EmptyState, PageHeader, TableWrap, errorText, useData, when } from "../../ui";
+import { METER_LABEL } from "../billing/money";
 
 interface Summary {
   days: number;
@@ -27,26 +28,26 @@ interface Unanswered {
   assistant_name: string;
 }
 
-const METER_LABELS: Record<string, string> = { answer: "Answers", page_ingested: "Pages ingested", page_ocr: "OCR pages" };
+const CHANNEL_LABELS: Record<string, string> = { hosted: "Hosted page", widget: "Widget", wordpress: "WordPress", android: "Android", api: "API", playground: "Playground" };
 
 function Bars({ rows, label }: { rows: { key: string; count: number }[]; label: (k: string) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.count));
   if (!rows.length) return <p className="muted">No data yet.</p>;
   return (
-    <table className="bars">
-      <tbody>
-        {rows.map((r) => (
-          <tr key={r.key}>
-            <th scope="row">{label(r.key)}</th>
-            <td>
-              <span className="bar" style={{ width: `${Math.round((r.count / max) * 100)}%` }} />
-            </td>
-            <td className="num">{r.count}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <dl className="bars">
+      {rows.map((r) => (
+        <div key={r.key}>
+          <dt>{label(r.key)}</dt>
+          <dd><Bar pct={(r.count / max) * 100} /></dd>
+          <dd className="num"><strong>{r.count.toLocaleString()}</strong></dd>
+        </div>
+      ))}
+    </dl>
   );
+}
+
+function pct(part: number, whole: number): string {
+  return whole ? `${Math.round((part / whole) * 100)}%` : "—";
 }
 
 export function InsightsPage({ canEdit }: { canEdit: boolean }) {
@@ -56,73 +57,90 @@ export function InsightsPage({ canEdit }: { canEdit: boolean }) {
   const s = summary.data;
   return (
     <>
-      <div className="spread">
-        <h1>Insights</h1>
+      <PageHeader title="Insights" sub="How well your documents answer, and what is missing." actions={
         <select aria-label="Period" value={days} onChange={(e) => setDays(Number(e.target.value))}>
           <option value={7}>Last 7 days</option>
           <option value={30}>Last 30 days</option>
           <option value={90}>Last 90 days</option>
         </select>
-      </div>
-      <Alert>{summary.error}</Alert>
+      } />
+      <Alert>{summary.error || unanswered.error}</Alert>
       {s && (
         <>
-          <div className="cards">
-            {s.usage.meters.map((m) => (
-              <div className="card stat" key={m.meter}>
-                <div className="muted">{METER_LABELS[m.meter] ?? m.meter} this month</div>
-                <div className="big">
-                  {m.used}
-                  {m.limit ? <span className="muted"> / {m.limit}</span> : null}
-                </div>
-                {m.limit ? <progress max={m.limit} value={Math.min(m.used, m.limit)} /> : null}
-                <div className={`muted small${m.limit && m.projected > m.limit ? " danger" : ""}`}>Projected by month end: {m.projected}</div>
-              </div>
-            ))}
-            <div className="card stat">
-              <div className="muted">Answer feedback ({s.days} days)</div>
-              <div className="big">{s.answers.feedback_ratio == null ? "—" : `${Math.round(s.answers.feedback_ratio * 100)}% 👍`}</div>
-              <div className="muted small">
-                👍 {s.answers.thumbs_up} · 👎 {s.answers.thumbs_down} · unanswered {s.answers.fallback} of {s.answers.answered + s.answers.fallback}
-              </div>
-              {s.answers.avg_latency_ms != null && <div className="muted small">Average answer time {(s.answers.avg_latency_ms / 1000).toFixed(1)} s</div>}
+          <section className="kpis" aria-label="Answers in this period">
+            <div>
+              <div className="muted">Answered</div>
+              <div className="big-number">{pct(s.answers.answered, s.answers.answered + s.answers.fallback)}</div>
+              <div className="muted small">{s.answers.answered.toLocaleString()} of {(s.answers.answered + s.answers.fallback).toLocaleString()} questions</div>
             </div>
-          </div>
+            <div>
+              <div className="muted">Rated helpful</div>
+              <div className="big-number">{s.answers.feedback_ratio == null ? "—" : `${Math.round(s.answers.feedback_ratio * 100)}%`}</div>
+              <div className="muted small">{s.answers.thumbs_up} helpful, {s.answers.thumbs_down} not helpful</div>
+            </div>
+            <div>
+              <div className="muted">Average answer time</div>
+              <div className="big-number">{s.answers.avg_latency_ms == null ? "—" : `${(s.answers.avg_latency_ms / 1000).toFixed(1)} s`}</div>
+            </div>
+          </section>
           <div className="split">
-            <div>
-              <h2>Conversations by channel</h2>
-              <Bars rows={s.conversations_by_channel.map((r) => ({ key: r.channel, count: r.count }))} label={(k) => k} />
-            </div>
-            <div>
+            <section className="stack">
+              <h2>Conversations by Channel</h2>
+              <Bars rows={s.conversations_by_channel.map((r) => ({ key: r.channel, count: r.count }))} label={(k) => CHANNEL_LABELS[k] ?? k} />
+            </section>
+            <section className="stack">
               <h2>Questions by language</h2>
               <Bars rows={s.questions_by_language.map((r) => ({ key: r.language, count: r.count }))} label={(k) => LANGUAGES[k] ?? k} />
-            </div>
+            </section>
           </div>
         </>
       )}
-      <h2>Unanswered questions</h2>
-      <p className="muted">Questions your documents couldn't answer, or answers Visitors rated 👎. Add or fix documents to close these gaps.</p>
-      {unanswered.data?.items.length === 0 && <p className="muted">Nothing here. 🎉</p>}
-      <table>
-        <tbody>
-          {unanswered.data?.items.map((u, i) => (
-            <tr key={i}>
-              <td dir="auto">
-                <Link to={`/conversations/${u.conversation_id}`}>{u.question}</Link>
-                {u.feedback_note && (
-                  <div className="muted small" dir="auto">
-                    “{u.feedback_note}”
-                  </div>
-                )}
-              </td>
-              <td>{u.reason === "fallback" ? "No answer" : "👎"}</td>
-              <td>{u.language ?? "—"}</td>
-              <td>{u.assistant_name}</td>
-              <td>{when(u.created_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <section>
+        <h2>Unanswered questions</h2>
+        <p className="muted">Questions your documents couldn't answer, or answers a Visitor marked as not helpful. Add or fix Documents to close these gaps.</p>
+        {unanswered.data?.items.length === 0 && <EmptyState title="Nothing to fix in this period" />}
+        {(unanswered.data?.items.length ?? 0) > 0 && (
+          <TableWrap>
+            <table>
+              <thead><tr><th>Question</th><th>Why</th><th>Language</th><th>Assistant</th><th>Asked</th></tr></thead>
+              <tbody>
+                {unanswered.data?.items.map((u, i) => (
+                  <tr key={i}>
+                    <td>
+                      <Link to={`/conversations/${u.conversation_id}`} dir="auto">{u.question}</Link>
+                      {u.feedback_note && <div className="muted small" dir="auto">“{u.feedback_note}”</div>}
+                    </td>
+                    <td>{u.reason === "fallback" ? "No answer" : "Not helpful"}</td>
+                    <td>{u.language ? LANGUAGES[u.language] ?? u.language : "—"}</td>
+                    <td>{u.assistant_name}</td>
+                    <td className="nowrap">{when(u.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        )}
+      </section>
+      {s && (
+        <section>
+          <h2>Usage this month</h2>
+          <TableWrap>
+            <table>
+              <thead><tr><th>Meter</th><th className="num">Used</th><th className="num">Included</th><th className="num">Projected by month end</th></tr></thead>
+              <tbody>
+                {s.usage.meters.map((m) => (
+                  <tr key={m.meter}>
+                    <td>{METER_LABEL[m.meter] ?? m.meter}</td>
+                    <td className="num">{m.used.toLocaleString()}</td>
+                    <td className="num">{m.limit?.toLocaleString() ?? "No limit"}</td>
+                    <td className="num">{m.projected == null ? "—" : Math.round(m.projected).toLocaleString()}{m.limit && m.projected > m.limit ? <span className="error"> (over your plan)</span> : null}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableWrap>
+        </section>
+      )}
       {canEdit && <VisitorEmails />}
     </>
   );
@@ -135,7 +153,7 @@ function VisitorEmails() {
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   return (
-    <>
+    <section>
       <h2>Visitor emails</h2>
       <p className="muted">
         Emails Visitors chose to leave at the start of a chat. They are contact data only, never used to identify a Visitor. Only
@@ -166,14 +184,16 @@ function VisitorEmails() {
         </button>
       </div>
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
-      <table>
+      <Alert>{list.error}</Alert>
+      {list.data?.items.length === 0 && <p className="muted">No Visitor has left an email yet.</p>}
+      {(list.data?.items.length ?? 0) > 0 && <TableWrap><table>
         <thead>
           <tr>
             <th>Email</th>
             <th>Consent</th>
             <th>Assistant</th>
             <th>Channel</th>
-            <th />
+            <th>Conversation</th>
           </tr>
         </thead>
         <tbody>
@@ -182,14 +202,14 @@ function VisitorEmails() {
               <td>{r.email}</td>
               <td>{when(r.consent_at)}</td>
               <td>{r.assistant_name}</td>
-              <td>{r.channel}</td>
+              <td>{CHANNEL_LABELS[r.channel] ?? r.channel}</td>
               <td>
-                <Link to={`/conversations/${r.conversation_id}`}>Conversation</Link>
+                <Link to={`/conversations/${r.conversation_id}`}>Open</Link>
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
-    </>
+      </table></TableWrap>}
+    </section>
   );
 }

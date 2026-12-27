@@ -18,6 +18,7 @@
   "feedback_down": "没有帮助",
   "feedback_thanks": "感谢您的反馈",
   "prechat_title": "开始之前",
+  "prechat_optional": "如果希望我们跟进，请留下您的邮箱。此项为选填。",
   "prechat_email": "您的邮箱",
   "prechat_consent_default": "我同意使用我的邮箱就我的问题与我联系。",
   "prechat_privacy": "隐私政策",

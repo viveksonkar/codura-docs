@@ -30,18 +30,22 @@ export function match(pattern: string, path: string): Record<string, string> | n
   return params;
 }
 
-export function Link(props: { to: string; children: React.ReactNode; className?: string }) {
+/** Is `path` the page `to`, or one of its detail pages? */
+export function isActive(to: string, path: string): boolean {
+  return path === to || (to !== "/" && path.startsWith(`${to}/`));
+}
+
+export function Link({ to, ...rest }: { to: string } & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "onClick">) {
   return (
     <a
-      href={props.to}
-      className={props.className}
+      {...rest}
+      href={to}
       onClick={(e) => {
-        if (e.metaKey || e.ctrlKey) return;
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
         e.preventDefault();
-        navigate(props.to);
+        navigate(to);
+        window.scrollTo(0, 0);
       }}
-    >
-      {props.children}
-    </a>
+    />
   );
 }

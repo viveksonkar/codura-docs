@@ -44,7 +44,7 @@
 						el( TextControl, {
 							label: __( 'Accent colour', 'codura-docs-chat' ),
 							value: attributes.accent,
-							placeholder: '#2563eb',
+							placeholder: '#0b6b62',
 							onChange: ( v ) => setAttributes( { accent: v } ),
 						} ),
 						el( RangeControl, {

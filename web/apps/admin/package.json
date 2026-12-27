@@ -11,11 +11,12 @@
   },
   "dependencies": {
     "@codura/chat-client": "workspace:*",
+    "@fontsource-variable/figtree": "5.2.10",
     "dompurify": "3.2.7",
     "marked": "15.0.12",
+    "qrcode-generator": "2.0.4",
     "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "qrcode-generator": "2.0.4"
+    "react-dom": "18.3.1"
   },
   "devDependencies": {
     "@types/react": "18.3.12",

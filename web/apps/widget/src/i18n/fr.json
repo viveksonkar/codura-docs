@@ -18,6 +18,7 @@
   "feedback_down": "Pas utile",
   "feedback_thanks": "Merci pour votre avis",
   "prechat_title": "Avant de commencer",
+  "prechat_optional": "Laissez votre e-mail si vous souhaitez que nous vous recontactions. C'est facultatif.",
   "prechat_email": "Votre e-mail",
   "prechat_consent_default": "J’accepte que mon e-mail soit utilisé pour me recontacter au sujet de ma question.",
   "prechat_privacy": "Politique de confidentialité",

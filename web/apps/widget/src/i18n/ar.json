@@ -18,6 +18,7 @@
   "feedback_down": "غير مفيد",
   "feedback_thanks": "شكرًا على ملاحظاتك",
   "prechat_title": "قبل أن نبدأ",
+  "prechat_optional": "اترك بريدك الإلكتروني إذا أردت أن نتواصل معك. هذا اختياري.",
   "prechat_email": "بريدك الإلكتروني",
   "prechat_consent_default": "أوافق على استخدام بريدي الإلكتروني للتواصل معي بشأن سؤالي.",
   "prechat_privacy": "سياسة الخصوصية",

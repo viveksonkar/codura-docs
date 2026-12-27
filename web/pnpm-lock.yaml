@@ -13,6 +13,9 @@ importers:
       '@codura/chat-client':
         specifier: workspace:*
         version: link:../../packages/chat-client
+      '@fontsource-variable/figtree':
+        specifier: 5.2.10
+        version: 5.2.10
       dompurify:
         specifier: 3.2.7
         version: 3.2.7
@@ -325,6 +328,9 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@fontsource-variable/figtree@5.2.10':
+    resolution: {integrity: sha512-a5Gumbpy3mdd+Yg31g6Qb7CmjYbrfyutJa3bWfP5q8A4GclIOwX7mI+ZuSHsJnw/mHvW6r9oh1AHJcJTIxK4JA==}
 
   '@jridgewell/gen-mapping@0.3.13':
     resolution: {integrity: sha512-2kkt/7niJ6MgEPxF0bYdQ6etZaA+fQvDcLKckhy1yIQOzaoKjBBjSj63/aLVjYE3qhRt5dvM+uUyfCg6UKCBbA==}
@@ -1174,6 +1180,8 @@ snapshots:
 
   '@esbuild/win32-x64@0.25.12':
     optional: true
+
+  '@fontsource-variable/figtree@5.2.10': {}
 
   '@jridgewell/gen-mapping@0.3.13':
     dependencies:

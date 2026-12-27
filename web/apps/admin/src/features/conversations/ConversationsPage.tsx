@@ -6,7 +6,8 @@
 import { useState } from "react";
 import { LANGUAGES, get } from "../../api";
 import { Link } from "../../router";
-import { Alert, SafeMarkdown, errorText, useData, when } from "../../ui";
+import { Icon } from "../../icons";
+import { Alert, EmptyState, PageHeader, SafeMarkdown, TableWrap, count, errorText, useData, when } from "../../ui";
 
 interface ConvRow {
   id: string;
@@ -42,6 +43,8 @@ interface Msg {
 
 const CHANNEL_LABELS: Record<string, string> = { hosted: "Hosted page", widget: "Widget", wordpress: "WordPress", android: "Android", api: "API", playground: "Playground" };
 
+const OUTCOMES: Record<string, string> = { answered: "Answered", fallback: "No answer found", limit: "Limit reached", error: "Error" };
+
 export function buildQuery(f: Record<string, string>, cursor?: string | null): string {
   const q = new URLSearchParams();
   for (const [k, v] of Object.entries(f)) if (v) q.set(k, v);
@@ -66,10 +69,10 @@ export function ConversationsPage() {
   };
   return (
     <>
-      <h1>Conversations</h1>
-      <div className="filters inline">
+      <PageHeader title="Conversations" sub="What Visitors asked, and what they were told." />
+      <div className="filters">
         <select aria-label="Assistant" value={f.assistant_id} onChange={(e) => set("assistant_id", e.target.value)}>
-          <option value="">All assistants</option>
+          <option value="">All Assistants</option>
           {assistants.data?.items.map((a) => (
             <option key={a.id} value={a.id}>
               {a.name}
@@ -77,7 +80,7 @@ export function ConversationsPage() {
           ))}
         </select>
         <select aria-label="Channel" value={f.channel} onChange={(e) => set("channel", e.target.value)}>
-          <option value="">All channels</option>
+          <option value="">All Channels</option>
           {Object.entries(CHANNEL_LABELS).map(([v, l]) => (
             <option key={v} value={v}>
               {l}
@@ -94,8 +97,8 @@ export function ConversationsPage() {
         </select>
         <select aria-label="Feedback" value={f.feedback} onChange={(e) => set("feedback", e.target.value)}>
           <option value="">Any feedback</option>
-          <option value="down">👎</option>
-          <option value="up">👍</option>
+          <option value="down">Not helpful</option>
+          <option value="up">Helpful</option>
           <option value="any">Rated</option>
           <option value="none">Not rated</option>
         </select>
@@ -114,42 +117,52 @@ export function ConversationsPage() {
         </label>
       </div>
       <Alert>{page.error || err}</Alert>
-      {rows.length === 0 && !page.loading && <p className="muted">No conversations match.</p>}
-      <table>
+      {page.data && rows.length === 0 && !page.loading && (
+        Object.values(f).some(Boolean)
+          ? <EmptyState title="No Conversations match these filters">Try a longer period or fewer filters.</EmptyState>
+          : <EmptyState title="No Conversations yet">They appear here as soon as a Visitor asks something.</EmptyState>
+      )}
+      {rows.length > 0 && <TableWrap><table>
         <thead>
           <tr>
-            <th>Last message</th>
             <th>First question</th>
             <th>Assistant</th>
             <th>Channel</th>
-            <th>Lang</th>
-            <th>Msgs</th>
+            <th>Language</th>
+            <th className="num">Messages</th>
             <th>Feedback</th>
+            <th>Last message</th>
           </tr>
         </thead>
         <tbody>
           {rows.map((c) => (
             <tr key={c.id}>
-              <td>{when(c.last_message_at)}</td>
-              <td dir="auto">
-                <Link to={`/conversations/${c.id}`}>{(c.first_question ?? "(empty)").slice(0, 90)}</Link>
-                {c.fallbacks > 0 && <span className="badge badge-failed"> unanswered</span>}
-                {c.has_visitor_email && <span className="badge"> email</span>}
+              <td>
+                <Link to={`/conversations/${c.id}`} dir="auto">{(c.first_question ?? "(empty)").slice(0, 90)}</Link>
+                {(c.fallbacks > 0 || c.has_visitor_email) && (
+                  <div className="cites" style={{ marginTop: 4 }}>
+                    {c.fallbacks > 0 && <span className="badge badge-pending">Unanswered</span>}
+                    {c.has_visitor_email && <span className="badge">Left an email</span>}
+                  </div>
+                )}
               </td>
               <td>{c.assistant_name}</td>
               <td>{CHANNEL_LABELS[c.channel] ?? c.channel}</td>
-              <td>{c.language ?? "—"}</td>
-              <td>{c.message_count}</td>
+              <td>{c.language ? LANGUAGES[c.language] ?? c.language : "—"}</td>
+              <td className="num">{c.message_count}</td>
               <td>
-                {c.thumbs_up > 0 && `👍${c.thumbs_up} `}
-                {c.thumbs_down > 0 && `👎${c.thumbs_down}`}
+                <span className="votes">
+                  {c.thumbs_up > 0 && <span title="Helpful"><Icon name="yes" size={18} /><span className="sr-only">Helpful: </span>{c.thumbs_up}</span>}
+                  {c.thumbs_down > 0 && <span title="Not helpful"><Icon name="no" size={18} /><span className="sr-only">Not helpful: </span>{c.thumbs_down}</span>}
+                </span>
               </td>
+              <td className="nowrap">{when(c.last_message_at)}</td>
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></TableWrap>}
       {next && (
-        <button
+        <div><button
           type="button"
           className="secondary"
           onClick={async () => {
@@ -163,7 +176,7 @@ export function ConversationsPage() {
           }}
         >
           Load more
-        </button>
+        </button></div>
       )}
     </>
   );
@@ -176,14 +189,9 @@ export function ConversationDetail({ id }: { id: string }) {
   if (!data) return <div className="loading">Loading…</div>;
   return (
     <>
-      <p>
-        <Link to="/conversations">← Conversations</Link>
-      </p>
-      <h1>Conversation</h1>
-      <p className="muted">
-        {data.assistant_name} · {CHANNEL_LABELS[data.channel] ?? data.channel} · started {when(data.started_at)} · {data.message_count} messages
-        {data.has_visitor_email && " · Visitor left an email (see Insights → Visitor emails)"}
-      </p>
+      <PageHeader title="Conversation" back={{ to: "/conversations", label: "All Conversations" }}
+        sub={`${data.assistant_name}, ${CHANNEL_LABELS[data.channel] ?? data.channel}, ${when(data.started_at)}, ${count(data.message_count, "message")}`} />
+      {data.has_visitor_email && <p>This Visitor left an email. Tenant Admins can see it under <Link to="/insights">Insights</Link>.</p>}
       <div className="chat transcript">
         {data.messages.map((m) => (
           <div key={m.id} className={`msg msg-${m.role}`}>
@@ -195,24 +203,30 @@ export function ConversationDetail({ id }: { id: string }) {
               <>
                 <SafeMarkdown text={m.content} />
                 {m.citations.length > 0 && (
-                  <ol className="cites">
+                  <ol className="rows">
                     {m.citations.map((c) => (
                       <li key={c.n} dir="auto">
-                        <strong>{c.title}</strong>
-                        {c.page != null && ` · p. ${c.page}`}
-                        {c.snippet && <div className="muted">{c.snippet}</div>}
+                        <div className="source">
+                          <strong>{c.n}. {c.title}</strong>
+                          {c.page != null && `, page ${c.page}`}
+                          {c.snippet && <div className="muted">{c.snippet}</div>}
+                        </div>
                       </li>
                     ))}
                   </ol>
                 )}
                 <div className="muted small">
-                  {m.outcome ?? "—"} · {m.finish_reason ?? ""} · {m.language ?? ""}
-                  {m.latency_ms != null && ` · ${m.latency_ms} ms`}
-                  {m.feedback === 1 && " · 👍"}
-                  {m.feedback === -1 && " · 👎"}
+                  {[
+                    OUTCOMES[m.outcome ?? ""] ?? m.outcome,
+                    m.finish_reason && !["stop", m.outcome].includes(m.finish_reason) && m.finish_reason,
+                    m.language && (LANGUAGES[m.language] ?? m.language),
+                    m.latency_ms != null && `${(m.latency_ms / 1000).toFixed(1)} s`,
+                    m.feedback === 1 && "Rated helpful",
+                    m.feedback === -1 && "Rated not helpful",
+                  ].filter(Boolean).join(" · ")}
                   {m.feedback_note && <span dir="auto"> “{m.feedback_note}”</span>}{" "}
                   <button type="button" className="link" onClick={() => setDebug(debug === m.id ? null : m.id)}>
-                    {debug === m.id ? "Hide retrieval" : "Retrieval debug"}
+                    {debug === m.id ? "Hide retrieval" : "Show retrieval"}
                   </button>
                 </div>
                 {debug === m.id && (
@@ -223,9 +237,9 @@ export function ConversationDetail({ id }: { id: string }) {
                       </p>
                     )}
                     {(m.retrieval ?? []).length === 0 ? (
-                      <p className="muted">No chunks retrieved.</p>
+                      <p className="muted">No Chunks retrieved.</p>
                     ) : (
-                      <table>
+                      <TableWrap><table>
                         <thead>
                           <tr>
                             {Object.keys(m.retrieval![0]!).map((k) => (
@@ -244,7 +258,7 @@ export function ConversationDetail({ id }: { id: string }) {
                             </tr>
                           ))}
                         </tbody>
-                      </table>
+                      </table></TableWrap>
                     )}
                   </div>
                 )}

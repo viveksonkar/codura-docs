@@ -18,6 +18,7 @@
   "feedback_down": "Not helpful",
   "feedback_thanks": "Thanks for your feedback",
   "prechat_title": "Before we start",
+  "prechat_optional": "Leave your email if you'd like us to follow up. It's optional.",
   "prechat_email": "Your email",
   "prechat_consent_default": "I agree that my email may be used to contact me about my question.",
   "prechat_privacy": "Privacy policy",

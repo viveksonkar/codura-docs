@@ -12,8 +12,9 @@ test("Trial → Starter in INR, invoice paid by the Platform Admin", async ({ pa
   await page.getByLabel("Email").fill(other.email);
   await page.getByLabel("Password").fill(other.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await page.getByRole("link", { name: "Billing" }).click();
-  await expect(page.getByRole("heading", { name: "Billing" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Billing" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Billing" })).toBeVisible();
   await expect(page.locator(".badge", { hasText: "trialing" })).toBeVisible();
 
   await page.getByLabel("Country").selectOption("IN");
@@ -33,26 +34,29 @@ test("Trial → Starter in INR, invoice paid by the Platform Admin", async ({ pa
   await expect(row).toContainText("₹");
   await expect(row).toContainText(provider === "stub" ? "paid" : "open");
 
+  await page.getByRole("button", { name: other.email }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByLabel("Email").fill("platform@local.test");
   await page.getByLabel("Password").fill("admin");
   await page.getByRole("button", { name: "Sign in" }).click();
   if (provider !== "stub") {
     // Platform Admin records the payment.
-    await page.getByRole("link", { name: "Invoices" }).click();
+    await nav.getByRole("link", { name: "Invoices" }).click();
     const invoice = page.locator("table tbody tr", { hasText: "Other E2E" }).first();
-    page.once("dialog", (d) => void d.accept("upi"));
     await invoice.getByRole("button", { name: "Mark paid" }).click();
+    await page.getByLabel("Payment method").fill("upi");
+    await page.getByRole("button", { name: "Record payment" }).click();
     await expect(page.getByText("Marked paid")).toBeVisible();
   }
 
-  await page.getByRole("link", { name: "Plans" }).click();
+  await nav.getByRole("link", { name: "Plans" }).click();
   await expect(page.locator("table tbody tr", { hasText: "Growth" })).toContainText("above floor");
   await page.getByRole("button", { name: "New plan" }).click();
   await expect(page.getByText(/margin floor/).first()).toBeVisible();
 
-  await page.getByRole("link", { name: "Finance" }).click();
-  await expect(page.getByText("MRR")).toBeVisible();
+  await nav.getByRole("link", { name: "Finance" }).click();
+  await expect(page.getByText("MRR", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Price simulator" }).click();
   await expect(page.getByRole("heading", { name: "Price simulator" })).toBeVisible();
 });
 

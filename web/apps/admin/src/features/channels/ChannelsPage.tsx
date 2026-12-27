@@ -5,7 +5,9 @@
 import qrcode from "qrcode-generator";
 import { useEffect, useMemo, useState } from "react";
 import { patch, post } from "../../api";
-import { Alert, errorText, useData, when } from "../../ui";
+import { Icon } from "../../icons";
+import { Link } from "../../router";
+import { Alert, Dialog, EmptyState, PageHeader, StatusBadge, Switch, TableWrap, errorText, useData, when } from "../../ui";
 
 interface Assistant {
   id: string;
@@ -28,7 +30,7 @@ interface Key {
 
 const ORIGIN = /^https?:\/\/[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:\d{1,5})?$/;
 const CHANNELS: Record<string, string> = {
-  widget: "Website widget",
+  widget: "Website Widget",
   wordpress: "WordPress plugin",
   android: "Android app",
   api: "Server / custom API",
@@ -88,46 +90,41 @@ function HostedCard({ assistant, tenantSlug, onChange }: { assistant: Assistant;
   const [err, setErr] = useState("");
   const url = `${window.location.origin}/c/${tenantSlug}/${assistant.slug}`;
   return (
-    <div className="card">
+    <section className="panel">
       <div className="spread">
-        <h3>Hosted Chat Page</h3>
-        <label className="toggle">
-          <input
-            type="checkbox"
-            checked={assistant.hosted_enabled}
-            onChange={async (e) => {
-              try {
-                await patch(`/api/admin/assistants/${assistant.id}`, { hosted_enabled: e.target.checked });
-                setErr("");
-                onChange();
-              } catch (x) {
-                setErr(errorText(x));
-              }
-            }}
-          />{" "}
-          {assistant.hosted_enabled ? "On" : "Off"}
-        </label>
+        <h2>Hosted Chat Page</h2>
+        <Switch
+          checked={assistant.hosted_enabled}
+          label={assistant.hosted_enabled ? "On" : "Off"}
+          onChange={async (on) => {
+            try {
+              await patch(`/api/admin/assistants/${assistant.id}`, { hosted_enabled: on });
+              setErr("");
+              onChange();
+            } catch (x) {
+              setErr(errorText(x));
+            }
+          }}
+        />
       </div>
       <p className="muted">A ready-made chat page you can share as a link or QR code. No website needed.</p>
       <Alert>{err}</Alert>
       {assistant.hosted_enabled && (
         <div className="split">
-          <div>
-            <p>
-              <a href={url} target="_blank" rel="noreferrer">
-                {url}
-              </a>
-            </p>
+          <div className="stack">
+            <a href={url} target="_blank" rel="noreferrer">
+              {url}
+            </a>
             <div className="inline">
               <Copy text={url} label="Copy link" />
               <Copy text={`<iframe src="${url}?embed=1" style="width:100%;height:600px;border:0" title="${assistant.name}"></iframe>`} label="Copy iframe" />
             </div>
-            <p className="muted">Add <code>?lang=hi</code> to force a language, <code>?embed=1</code> to hide the header.</p>
+            <p className="muted small">Add <code>?lang=hi</code> to the link to set the language, or <code>?embed=1</code> to hide the header.</p>
           </div>
           <Qr text={url} />
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -174,7 +171,7 @@ function KeyRow({ k, onChange }: { k: Key; onChange: () => void }) {
         <td>{k.channel === "hosted" ? "Hosted page (system)" : CHANNELS[k.channel ?? ""] ?? k.kind}</td>
         <td>{k.name || "—"}</td>
         <td>
-          {originBound ? (k.allowed_origins.length ? k.allowed_origins.join(", ") : <span className="danger">none: browsers refused</span>) : "—"}
+          {originBound ? (k.allowed_origins.length ? k.allowed_origins.join(", ") : <span className="error">None, so browsers are refused</span>) : "—"}
         </td>
         <td>{when(k.last_used_at)}</td>
         <td className="actions">
@@ -196,7 +193,7 @@ function KeyRow({ k, onChange }: { k: Key; onChange: () => void }) {
               Revoke
             </button>
           )}
-          {!k.active && "revoked"}
+          {!k.active && <StatusBadge status="revoked" />}
         </td>
       </tr>
       {editing && (
@@ -216,7 +213,7 @@ function KeyRow({ k, onChange }: { k: Key; onChange: () => void }) {
   );
 }
 
-function NewKey({ assistant, onCreated }: { assistant: Assistant; onCreated: (key: string, channel: string) => void }) {
+function NewKey({ assistant, onClose, onCreated }: { assistant: Assistant; onClose: () => void; onCreated: (key: string, channel: string) => void }) {
   const [channel, setChannel] = useState("widget");
   const [name, setName] = useState("");
   const [origins, setOrigins] = useState("");
@@ -224,22 +221,27 @@ function NewKey({ assistant, onCreated }: { assistant: Assistant; onCreated: (ke
   const parsed = parseOrigins(origins);
   const originBound = channel === "widget" || channel === "wordpress";
   return (
-    <div className="card form">
-      <h3>New Channel Key</h3>
-      <div className="inline">
-        <select value={channel} onChange={(e) => setChannel(e.target.value)} aria-label="Channel">
+    <Dialog title="New Channel Key" onClose={onClose}>
+      <div className="form">
+      <label>
+        Channel
+        <select value={channel} onChange={(e) => setChannel(e.target.value)}>
           {Object.entries(CHANNELS).map(([v, label]) => (
             <option key={v} value={v}>
               {label}
             </option>
           ))}
         </select>
-        <input placeholder="Label (e.g. Main website)" value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
+      </label>
+      <label>
+        Label
+        <input placeholder="Main website" value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
       {originBound && (
         <label>
-          Allowed Origins: the websites that may use this key (one per line)
+          Allowed Origins
           <textarea rows={2} value={origins} onChange={(e) => setOrigins(e.target.value)} placeholder="https://www.example.com" />
+          <span className="hint">The websites that may use this key, one per line.</span>
         </label>
       )}
       {originBound && parsed.invalid.length > 0 && <Alert>Not an origin: {parsed.invalid.join(", ")}</Alert>}
@@ -257,9 +259,6 @@ function NewKey({ assistant, onCreated }: { assistant: Assistant; onCreated: (ke
               name,
               allowed_origins: originBound ? parsed.origins : [],
             });
-            setErr("");
-            setName("");
-            setOrigins("");
             onCreated(r.key, channel);
           } catch (e) {
             setErr(errorText(e));
@@ -268,92 +267,121 @@ function NewKey({ assistant, onCreated }: { assistant: Assistant; onCreated: (ke
       >
         Create key
       </button>
-    </div>
+      </div>
+    </Dialog>
   );
 }
 
 export function ChannelsPage({ tenantSlug }: { tenantSlug: string }) {
   const assistants = useData<{ items: Assistant[] }>("/api/admin/assistants");
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(() => new URLSearchParams(window.location.search).get("assistant") ?? "");
   const assistant = assistants.data?.items.find((a) => a.id === selected) ?? assistants.data?.items[0];
   const keys = useData<{ items: Key[] }>(assistant ? `/api/admin/channel-keys?assistant_id=${assistant.id}` : null, [assistant?.id]);
+  const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<{ key: string; channel: string } | null>(null);
   const api = window.location.origin;
   useEffect(() => setCreated(null), [assistant?.id]);
 
-  if (assistants.data && assistants.data.items.length === 0) {
-    return (
-      <>
-        <h1>Channels</h1>
-        <p>Create an Assistant first; each Channel connects to one Assistant.</p>
-      </>
-    );
-  }
   return (
     <>
-      <h1>Channels</h1>
-      <p className="muted">
-        Channel Keys (pk_…) are publishable: they can only chat with one Assistant, from the places you allow. Revoke a key to cut a
-        site or app off instantly.
-      </p>
-      <label className="inline">
-        Assistant{" "}
-        <select value={assistant?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>
-          {assistants.data?.items.map((a) => (
-            <option key={a.id} value={a.id}>
-              {a.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <PageHeader
+        title="Channels"
+        sub="Where Visitors can chat with an Assistant: a shared link, your website or your app."
+        actions={
+          (assistants.data?.items.length ?? 0) > 1 && (
+            <label className="inline">
+              Assistant
+              <select value={assistant?.id ?? ""} onChange={(e) => setSelected(e.target.value)}>
+                {assistants.data?.items.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        }
+      />
+      <Alert>{assistants.error || keys.error}</Alert>
+      {assistants.data?.items.length === 0 && (
+        <EmptyState title="Create an Assistant first" action={<Link className="button" to="/assistants">Go to Assistants</Link>}>
+          Each Channel connects to one Assistant.
+        </EmptyState>
+      )}
       {assistant && (
         <>
           <HostedCard assistant={assistant} tenantSlug={tenantSlug} onChange={() => { void assistants.reload(); void keys.reload(); }} />
-          {created && (
-            <div className="card">
-              <Alert kind="ok">
-                Copy this key now: it is shown only once. <code className="secret">{created.key}</code> <Copy text={created.key} />
-              </Alert>
-              {created.channel === "widget" && (
-                <>
-                  <h3>Add the widget to your website</h3>
-                  <p className="muted">Paste before &lt;/body&gt;. For an inline chat, use the second snippet where the chat should appear.</p>
-                  <pre className="snippet">{widgetSnippet(created.key, api)}</pre>
-                  <Copy text={widgetSnippet(created.key, api)} label="Copy launcher snippet" />
-                  <pre className="snippet">{widgetSnippet(created.key, api, "inline")}</pre>
-                  <Copy text={widgetSnippet(created.key, api, "inline")} label="Copy inline snippet" />
-                  <p>
-                    <a href={`/demo/?key=${encodeURIComponent(created.key)}`} target="_blank" rel="noreferrer">
-                      Open the demo page
-                    </a>{" "}
-                    <span className="muted">(local testing only)</span>
-                  </p>
-                </>
-              )}
+          <section>
+            <div className="spread">
+              <h2>Website, WordPress and app</h2>
+              <button type="button" onClick={() => setCreating(true)}><Icon name="plus" />New Channel Key</button>
             </div>
+            <p className="muted">
+              Each site or app gets its own Channel Key (pk_…). It is safe to publish: it can only chat with {assistant.name}, from the
+              places you allow. Revoke it to cut that site or app off at once.
+            </p>
+            {created && <NewKeyResult created={created} api={api} />}
+            {keys.data && keys.data.items.length > 0 && (
+              <TableWrap>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Key</th>
+                      <th>Channel</th>
+                      <th>Label</th>
+                      <th>Allowed Origins</th>
+                      <th>Last used</th>
+                      <th><span className="sr-only">Actions</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {keys.data.items.map((k) => (
+                      <KeyRow key={k.id} k={k} onChange={() => void keys.reload()} />
+                    ))}
+                  </tbody>
+                </table>
+              </TableWrap>
+            )}
+          </section>
+          {creating && (
+            <NewKey
+              assistant={assistant}
+              onClose={() => setCreating(false)}
+              onCreated={(key, channel) => { setCreating(false); setCreated({ key, channel }); void keys.reload(); }}
+            />
           )}
-          <NewKey assistant={assistant} onCreated={(key, channel) => { setCreated({ key, channel }); void keys.reload(); }} />
-          <table>
-            <thead>
-              <tr>
-                <th>Key</th>
-                <th>Channel</th>
-                <th>Label</th>
-                <th>Allowed Origins</th>
-                <th>Last used</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {keys.data?.items.map((k) => (
-                <KeyRow key={k.id} k={k} onChange={() => void keys.reload()} />
-              ))}
-            </tbody>
-          </table>
         </>
       )}
       <SecretKeys />
     </>
+  );
+}
+
+/** The plaintext key exists only in this response, so it is shown once with everything needed to use it. */
+function NewKeyResult({ created, api }: { created: { key: string; channel: string }; api: string }) {
+  return (
+    <div className="panel">
+      <Alert kind="ok">
+        Copy this key now. It is shown only once. <code className="secret">{created.key}</code> <Copy text={created.key} />
+      </Alert>
+      {created.channel === "widget" && (
+        <>
+          <h3>Add the Widget to your website</h3>
+          <p className="muted">For a chat button in the corner of every page, paste this before &lt;/body&gt;.</p>
+          <pre className="snippet">{widgetSnippet(created.key, api)}</pre>
+          <div><Copy text={widgetSnippet(created.key, api)} label="Copy button snippet" /></div>
+          <p className="muted">For a chat inside a page, paste this where it should appear.</p>
+          <pre className="snippet">{widgetSnippet(created.key, api, "inline")}</pre>
+          <div className="inline">
+            <Copy text={widgetSnippet(created.key, api, "inline")} label="Copy inline snippet" />
+            <a href={`/demo/?key=${encodeURIComponent(created.key)}`} target="_blank" rel="noreferrer">
+              Open the demo page
+            </a>
+            <span className="muted">(local testing only)</span>
+          </div>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -364,13 +392,14 @@ function SecretKeys() {
   const [name, setName] = useState("");
   const [err, setErr] = useState("");
   return (
-    <>
+    <section>
       <h2>Secret Keys</h2>
       <p className="muted">Secret Keys (sk_…) use the admin API from your servers. Never put one in a web page or app.</p>
       <div className="inline">
-        <input placeholder="Label" value={name} onChange={(e) => setName(e.target.value)} />
+        <input aria-label="Secret Key label" placeholder="Label" value={name} onChange={(e) => setName(e.target.value)} />
         <button
           type="button"
+          className="secondary"
           onClick={async () => {
             try {
               const r = await post<{ key: string }>("/api/admin/channel-keys", { kind: "secret", name });
@@ -389,18 +418,18 @@ function SecretKeys() {
       <Alert>{err}</Alert>
       {created && (
         <Alert kind="ok">
-          Copy this key now: it is shown only once. <code className="secret">{created}</code> <Copy text={created} />
+          Copy this key now. It is shown only once. <code className="secret">{created}</code> <Copy text={created} />
         </Alert>
       )}
       {secrets.length > 0 && (
-        <table>
+        <TableWrap><table>
           <thead>
             <tr>
               <th>Key</th>
               <th>Label</th>
               <th>Created</th>
               <th>Last used</th>
-              <th />
+              <th><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody>
@@ -412,20 +441,20 @@ function SecretKeys() {
                 <td>{k.name || "—"}</td>
                 <td>{when(k.created_at)}</td>
                 <td>{when(k.last_used_at)}</td>
-                <td>
+                <td className="actions">
                   {k.active ? (
-                    <button type="button" className="link danger" onClick={async () => { await post(`/api/admin/channel-keys/${k.id}/revoke`); void all.reload(); }}>
+                    <button type="button" className="link danger" onClick={async () => { if (!confirm("Revoke this Secret Key? Servers using it stop working immediately.")) return; await post(`/api/admin/channel-keys/${k.id}/revoke`); void all.reload(); }}>
                       Revoke
                     </button>
                   ) : (
-                    "revoked"
+                    <StatusBadge status="revoked" />
                   )}
                 </td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></TableWrap>
       )}
-    </>
+    </section>
   );
 }

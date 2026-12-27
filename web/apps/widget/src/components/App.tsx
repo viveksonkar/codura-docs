@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { isRtl, translator } from "../i18n";
 import { PreChat } from "../prechat/PreChat";
 import type { ChatController, ChatState } from "../state/controller";
-import { ChatIcon, CloseIcon, NewIcon } from "./icons";
+import { ChatIcon, CloseIcon, DownIcon, NewIcon, SendIcon, StopIcon } from "./icons";
 import { Message } from "./Message";
 
 export interface AppProps {
@@ -73,7 +73,7 @@ export function App({ controller, mode, position, title, fullpage, hideHeader }:
     >
       {!hideHeader && (
         <header class="head">
-          {safeLogo && <img src={safeLogo} alt="" />}
+          {safeLogo ? <img src={safeLogo} alt="" /> : <span class="tile"><ChatIcon /></span>}
           <h2 dir="auto">{heading}</h2>
           {s.phase === "ready" && s.messages.length > 0 && (
             <button type="button" class="icon-btn" aria-label={t("new_chat")} title={t("new_chat")} onClick={() => controller.newConversation()}>
@@ -141,12 +141,14 @@ export function App({ controller, mode, position, title, fullpage, hideHeader }:
               }}
             />
             {s.streaming ? (
-              <button type="button" class="send" onClick={() => controller.stop()}>
-                {t("stop")}
+              <button type="button" class="send" title={t("stop")} onClick={() => controller.stop()}>
+                <StopIcon />
+                <span class="sr">{t("stop")}</span>
               </button>
             ) : (
-              <button type="submit" class="send" disabled={!draft.trim() || s.offline}>
-                {t("send")}
+              <button type="submit" class="send" title={t("send")} disabled={!draft.trim() || s.offline}>
+                <SendIcon />
+                <span class="sr">{t("send")}</span>
               </button>
             )}
           </form>
@@ -159,11 +161,11 @@ export function App({ controller, mode, position, title, fullpage, hideHeader }:
   );
 
   return (
-    <div class={`root mode-${mode}${fullpage ? " fullpage" : ""}`} dir={dir}>
+    <div class={`root mode-${mode}${fullpage ? " fullpage" : ""}${hideHeader ? " embed" : ""}`} dir={dir}>
       {open && panel}
-      {mode === "launcher" && !s.open && (
-        <button ref={launcherRef} type="button" class={`launcher pos-${pos}`} aria-label={t("open")} aria-expanded={false} onClick={() => controller.setOpen(true)}>
-          <ChatIcon />
+      {mode === "launcher" && (
+        <button ref={launcherRef} type="button" class={`launcher pos-${pos}`} aria-label={t(s.open ? "close" : "open")} aria-expanded={s.open} onClick={() => controller.setOpen(!s.open)}>
+          {s.open ? <DownIcon /> : <ChatIcon />}
         </button>
       )}
     </div>

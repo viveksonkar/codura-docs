@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import type { T } from "../i18n";
 import { renderMarkdown } from "../render/markdown";
 import type { ChatMessage } from "../state/controller";
+import { NoIcon, YesIcon } from "./icons";
 
 interface Props {
   msg: ChatMessage;
@@ -25,11 +26,12 @@ function CitationChips({ items, t }: { items: Citation[]; t: T }) {
           class="chip"
           key={c.n}
           aria-expanded={open === c.n}
-          aria-label={t("citation_label", { n: c.n })}
+          aria-label={`${t("citation_label", { n: c.n })}: ${c.title}`}
           title={c.title}
           onClick={() => setOpen(open === c.n ? null : c.n)}
         >
-          [{c.n}]
+          <b>{c.n}</b>
+          <span dir="auto">{c.title}</span>
         </button>
       ))}
       {current && (
@@ -54,7 +56,7 @@ export function Message({ msg, t, feedbackEnabled, onFeedback, onRetry }: Props)
     return (
       <div class="row user">
         <div class="bubble" dir="auto">
-          <span class="sr">{t("you")}: </span>
+          <bdi class="sr">{t("you")}: </bdi>
           {msg.text}
         </div>
       </div>
@@ -86,10 +88,10 @@ export function Message({ msg, t, feedbackEnabled, onFeedback, onRetry }: Props)
             {feedbackEnabled && persisted && msg.text && (
               <span class="fb">
                 <button type="button" aria-pressed={msg.feedback === 1} aria-label={t("feedback_up")} title={t("feedback_up")} onClick={() => onFeedback(msg.id, 1)}>
-                  👍
+                  <YesIcon />
                 </button>
                 <button type="button" aria-pressed={msg.feedback === -1} aria-label={t("feedback_down")} title={t("feedback_down")} onClick={() => onFeedback(msg.id, -1)}>
-                  👎
+                  <NoIcon />
                 </button>
               </span>
             )}

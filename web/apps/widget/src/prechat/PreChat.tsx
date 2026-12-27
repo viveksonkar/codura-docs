@@ -25,13 +25,17 @@ export function PreChat({ controller, t }: { controller: ChatController; t: T })
       }}
       noValidate
     >
-      <h3>{t("prechat_title")}</h3>
+      <div>
+        <h3>{t("prechat_title")}</h3>
+        {mode === "optional" && <p>{t("prechat_optional")}</p>}
+      </div>
       <label>
-        <span class="sr">{t("prechat_email")}</span>
+        <span>{t("prechat_email")}</span>
         <input
           type="email"
           autoComplete="email"
-          placeholder={t("prechat_email")}
+          placeholder="name@example.com"
+          dir="ltr"
           value={email}
           required={mode === "required"}
           aria-invalid={error === t("prechat_invalid")}

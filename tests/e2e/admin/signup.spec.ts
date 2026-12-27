@@ -47,18 +47,21 @@ test("signup → verify → upload → answer in two languages → invite a Tena
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(page.getByText("Verify your email")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Knowledge Bases" }).click();
-  await page.getByPlaceholder("New Knowledge Base name").fill("Orbit docs");
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await nav.getByRole("link", { name: "Knowledge Bases" }).click();
+  await page.getByRole("button", { name: "New Knowledge Base" }).click();
+  await page.getByLabel("Knowledge Base name").fill("Orbit docs");
   await page.getByRole("button", { name: "Create" }).click();
-  await page.getByRole("link", { name: "Orbit docs" }).click();
+  await expect(page.getByRole("heading", { name: "Orbit docs" })).toBeVisible(); // opens the new Knowledge Base
   await page.locator("input[type=file]").setInputFiles([
     { name: "orbit-guide.md", mimeType: "text/markdown", buffer: Buffer.from(GUIDE) },
     { name: "orbit-warranty.html", mimeType: "text/html", buffer: Buffer.from(GUIDE_HTML) },
   ]);
   await expect(page.locator(".badge-ready")).toHaveCount(2, { timeout: 180_000 });
 
-  await page.getByRole("link", { name: "Assistants & Playground" }).click();
-  await page.getByPlaceholder("New assistant name").fill("Orbit Help");
+  await nav.getByRole("link", { name: "Assistants" }).click();
+  await page.getByRole("button", { name: "New Assistant" }).click();
+  await page.getByLabel("Assistant name").fill("Orbit Help");
   await page.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "Orbit Help" })).toBeVisible(); // opens the new Assistant
   const input = page.getByPlaceholder("Ask a question…");
@@ -79,17 +82,19 @@ test("signup → verify → upload → answer in two languages → invite a Tena
 
   await input.fill("Who won the football world cup in 1998?");
   await page.getByRole("button", { name: "Send" }).click();
-  await expect(answers.nth(2)).toContainText("fallback");
+  await expect(answers.nth(2)).toContainText("fallback text was shown");
   await expect(answers.nth(2).locator(".cite")).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Overview" }).click();
-  await expect(page.locator(".card.stat").first()).toContainText("2");
+  await nav.getByRole("link", { name: "Overview" }).click();
+  await expect(page.locator(".hero")).toContainText("2 of 3 questions answered");
 
   // Invite a read-only Tenant User.
   const viewerEmail = `viewer-${run}@orbit-e2e.test`;
-  await page.getByRole("link", { name: "Users" }).click();
-  await page.getByPlaceholder("email@company.com").fill(viewerEmail);
-  await page.getByRole("button", { name: "Invite" }).click();
+  await nav.getByRole("link", { name: "Users" }).click();
+  await page.getByRole("button", { name: "Invite a user" }).click();
+  await page.getByRole("dialog").getByLabel("Email").fill(viewerEmail);
+  await page.getByRole("button", { name: "Send invitation" }).click();
+  await expect(page.getByText(`Invitation sent to ${viewerEmail}`)).toBeVisible();
   const viewer = await browser.newContext();
   const vp = await viewer.newPage();
   await vp.goto(linkFrom(await lastMail(viewerEmail), "/accept-invite"));
@@ -98,8 +103,10 @@ test("signup → verify → upload → answer in two languages → invite a Tena
   await vp.getByRole("button", { name: "Continue" }).click();
   await expect(vp.getByRole("heading", { name: "Overview" })).toBeVisible();
   await expect(vp.getByText("read-only access")).toBeVisible();
-  await expect(vp.getByRole("link", { name: "Channels & keys" })).toHaveCount(0);
-  await vp.getByRole("link", { name: "Knowledge Bases" }).click();
-  await expect(vp.getByPlaceholder("New Knowledge Base name")).toHaveCount(0);
+  const viewerNav = vp.getByRole("navigation", { name: "Main" });
+  await expect(viewerNav.getByRole("link", { name: "Channels" })).toHaveCount(0);
+  await viewerNav.getByRole("link", { name: "Knowledge Bases" }).click();
+  await expect(vp.getByRole("link", { name: /Orbit docs/ })).toBeVisible();
+  await expect(vp.getByRole("button", { name: "New Knowledge Base" })).toHaveCount(0);
   await viewer.close();
 });

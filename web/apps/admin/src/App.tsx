@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { type Me, ApiError, get, post, setCsrf } from "./api";
+import { type Me, ApiError, get, setCsrf } from "./api";
+import { Shell } from "./Shell";
 import { AssistantDetail, Assistants } from "./pages/assistants";
 import { ForgotPassword, Login, Signup, TokenAction } from "./pages/auth";
 import { PlatformAudit, PlatformTenants } from "./pages/platform";
@@ -11,8 +12,11 @@ import {
 import { ChannelsPage } from "./features/channels/ChannelsPage";
 import { ConversationDetail, ConversationsPage } from "./features/conversations/ConversationsPage";
 import { InsightsPage } from "./features/insights/InsightsPage";
-import { Dashboard, KnowledgeBaseDetail, KnowledgeBases, Members, NotVerified, Settings } from "./pages/tenant";
-import { Link, match, navigate, useLocation } from "./router";
+import { Overview } from "./pages/overview";
+import { SettingsPage } from "./pages/settings";
+import { KnowledgeBaseDetail, KnowledgeBases, Members, NotVerified } from "./pages/tenant";
+import { match, useLocation } from "./router";
+import { EmptyState } from "./ui";
 
 const PUBLIC = ["/login", "/signup", "/verify-email", "/reset-password", "/forgot-password", "/accept-invite"];
 
@@ -50,67 +54,25 @@ export function App() {
 
   const tenant = me.current_tenant;
   const canEdit = tenant?.role === "admin";
-  const isPlatform = path.startsWith("/platform");
-  const page = route(path, { me, canEdit, refresh });
+  // A Platform Admin with no organisation of their own has only the Platform Console.
+  const platform = me.user.is_platform_admin && (path.startsWith("/platform") || !tenant);
 
   return (
-    <div className="shell">
-      <aside>
-        <div className="brand">Codura Docs</div>
-        {me.tenants.length > 0 && (
-          <select className="tenant-switch" value={tenant?.id ?? ""} onChange={async (e) => {
-            setMe(await post<Me>("/api/admin/auth/switch-tenant", { tenant_id: e.target.value }));
-            navigate("/");
-          }}>
-            {me.tenants.map((t) => <option key={t.id} value={t.id}>{t.name} ({t.role === "admin" ? "Admin" : "User"})</option>)}
-          </select>
-        )}
-        {tenant && (
-          <nav>
-            <Link to="/">Overview</Link>
-            <Link to="/knowledge-bases">Knowledge Bases</Link>
-            <Link to="/assistants">Assistants & Playground</Link>
-            {canEdit && <Link to="/channels">Channels & keys</Link>}
-            <Link to="/conversations">Conversations</Link>
-            <Link to="/insights">Insights</Link>
-            <Link to="/members">Users</Link>
-            <Link to="/billing">Billing</Link>
-            <Link to="/settings">Settings</Link>
-          </nav>
-        )}
-        {me.user.is_platform_admin && (
-          <nav>
-            <div className="nav-title">Platform</div>
-            <Link to="/platform/tenants">Tenants</Link>
-            <Link to="/platform/plans">Plans</Link>
-            <Link to="/platform/models">Model Profiles</Link>
-            <Link to="/platform/finance">Finance</Link>
-            <Link to="/platform/invoices">Invoices</Link>
-            <Link to="/platform/cost-rates">Cost rates</Link>
-            <Link to="/platform/audit">Admins & Audit</Link>
-          </nav>
-        )}
-        <div className="who">
-          <div>{me.user.email}</div>
-          <button className="link" onClick={async () => { await post("/api/admin/auth/logout"); setMe(null); navigate("/login"); }}>Sign out</button>
-        </div>
-      </aside>
-      <main>
-        {tenant && tenant.status === "pending_verification" && !isPlatform && <NotVerified email={me.user.email} />}
-        {tenant && tenant.status !== "pending_verification" && !isPlatform && <QuotaBanner key={tenant.id} path={path} />}
-        {!tenant && !isPlatform && (me.user.is_platform_admin
-          ? <p>You are a Platform Admin. Open <Link to="/platform/tenants">Tenants</Link>.</p>
-          : <p>You are not a member of any organisation yet.</p>)}
-        {page}
-      </main>
-    </div>
+    <Shell me={me} setMe={setMe} path={path} platform={platform}>
+      <div className="page">
+        {tenant && tenant.status === "pending_verification" && !platform && <NotVerified email={me.user.email} />}
+        {tenant && tenant.status !== "pending_verification" && !platform && <QuotaBanner key={tenant.id} path={path} />}
+        {route(path, { me, canEdit, platform, refresh })}
+      </div>
+    </Shell>
   );
 }
 
-function route(path: string, ctx: { me: Me; canEdit: boolean; refresh: () => Promise<void> }) {
+function route(path: string, ctx: { me: Me; canEdit: boolean; platform: boolean; refresh: () => Promise<void> }) {
   const { me, canEdit } = ctx;
-  if (path.startsWith("/platform")) {
-    if (!me.user.is_platform_admin) return <p>Platform Admins only.</p>;
+  if (path === "/settings" || path.startsWith("/settings/")) return <SettingsPage me={me} path={path} onChange={() => void ctx.refresh()} />;
+  if (path.startsWith("/platform") && !me.user.is_platform_admin) return <EmptyState title="This page is for Platform Admins only." />;
+  if (ctx.platform) {
     let pp: Record<string, string> | null;
     if ((pp = match("/platform/tenants/:id/billing", path))) return <PlatformTenantBilling key={pp.id} tenantId={pp.id!} />;
     if (path === "/platform/models") return <PlatformModelProfiles />;
@@ -121,18 +83,17 @@ function route(path: string, ctx: { me: Me; canEdit: boolean; refresh: () => Pro
     if (path === "/platform/audit") return <PlatformAudit />;
     return <PlatformTenants />;
   }
-  if (!me.current_tenant) return null;
+  if (!me.current_tenant) return <EmptyState title="You are not a member of any organisation yet.">Ask a Tenant Admin to invite you.</EmptyState>;
   let p: Record<string, string> | null;
   if ((p = match("/knowledge-bases/:id", path))) return <KnowledgeBaseDetail key={p.id} id={p.id!} canEdit={canEdit} />;
   if (path === "/knowledge-bases") return <KnowledgeBases canEdit={canEdit} />;
-  if ((p = match("/assistants/:id", path))) return <AssistantDetail key={p.id} id={p.id!} canEdit={canEdit} />;
+  if ((p = match("/assistants/:id", path))) return <AssistantDetail key={p.id} id={p.id!} canEdit={canEdit} tenantSlug={me.current_tenant.slug} />;
   if (path === "/assistants") return <Assistants canEdit={canEdit} />;
   if (path === "/members") return <Members canEdit={canEdit} myId={me.user.id} />;
-  if (path === "/settings") return <Settings canEdit={canEdit} onChange={() => void ctx.refresh()} />;
   if ((path === "/channels" || path === "/keys") && canEdit) return <ChannelsPage tenantSlug={me.current_tenant.slug} />;
   if ((p = match("/conversations/:id", path))) return <ConversationDetail key={p.id} id={p.id!} />;
   if (path === "/conversations") return <ConversationsPage />;
   if (path === "/insights") return <InsightsPage canEdit={canEdit} />;
   if (path === "/billing") return <BillingPage canEdit={canEdit} />;
-  return <Dashboard canEdit={canEdit} />;
+  return <Overview canEdit={canEdit} tenantSlug={me.current_tenant.slug} />;
 }

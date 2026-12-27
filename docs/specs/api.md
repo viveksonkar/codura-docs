@@ -82,7 +82,7 @@ Codes: `unauthenticated` 401, `forbidden` 403, `origin_not_allowed` 403, `not_fo
 ### 3.2 `GET /api/v1/channel/config`
 ```json
 { "assistant": { "id": "asst_…", "name": "Acme Help", "welcome_text": "नमस्ते! पूछिए…", "default_language": "en" },
-  "theme": { "accent": "#2563eb", "position": "right", "title": "Ask us", "logo_url": null },
+  "theme": { "accent": "#0b6b62", "position": "right", "title": "Ask us", "logo_url": null },
   "ui_languages": ["en", "hi", "ar"],
   "features": { "feedback": true, "citations": true },
   "limits": { "max_question_chars": 2000 } }

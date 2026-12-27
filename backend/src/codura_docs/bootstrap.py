@@ -163,7 +163,7 @@ def _seed_demo_assistant(conn: Connection, settings: Settings, tenant_id: str) -
             "s": DEMO_ASSISTANT_SLUG,
             "kb": kb_id,
             "w": json.dumps(welcome),
-            "th": json.dumps({"title": "Demo Help", "accent": "#2563eb"}),
+            "th": json.dumps({"title": "Demo Help", "accent": "#0b6b62"}),
         },
     )
     hosted = generate("channel")

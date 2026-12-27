@@ -13,7 +13,7 @@ first.
 | Current milestone | M5 Quality & cost optimisation, [ledger/M5.md](./docs/ledger/M5.md) (decomposed) |
 | Next Task(s) | Wave 1: M5-01, M5-02, M5-03, M5-05 (M5-00 eval gate done) |
 | Blocked | Live Stripe test-mode run waits for the owner's test keys |
-| Last updated | 2026-12-21 |
+| Last updated | 2026-12-27 |
 
 **Runs today on the dev box (GTX 1060 6 GB):** `docker compose up -d` → Admin Console at
 http://localhost:8080. Signup → email verification (Mailpit :8025) → Knowledge Bases → upload
@@ -40,6 +40,7 @@ Visitor emails. **Billing:**
 | D9 | Self-service signup by organisation name; Tenant Admin + read-only Tenant User | ADR-0020 |
 | D10 | The LLM is platform-managed; a Custom LLM per Tenant only when a Platform Admin enables it | ADR-0019 |
 | D11 | Monetised SaaS: metering, Plans, margin floor, telemetry | ADR-0021, ADR-0022, billing.md, telemetry.md |
+| D12 (2026-12-27) | One friendly look for consoles and web chat, teal by default; console themes per device | ADR-0027 |
 | Q3 resolved | Launch languages: en, hi, es, fr, de, ar, zh | NFR-13 |
 | Q10 resolved (2026-11-24) | INR for Tenants billed in India, USD for the rest of the world; Stripe first (test keys later); `manual` locally | ADR-0026, specs/billing.md |
 
@@ -95,6 +96,21 @@ Visitor emails. **Billing:**
 - **Learned / changed in spec:** … (link ADRs or doc sections edited)
 - **Next:** …
 -->
+
+### 2026-12-27 — M5-08 console and web chat redesign (owner request)
+- **Did:**
+  - New look and layout for the Tenant Console, Platform Console, Hosted Chat Page and Widget from
+    mockups the owner approved. Features and API are unchanged.
+  - Settings → Appearance: light, dark or match my device, plus four colours, kept on the device.
+    User card with account, appearance and sign out. Browser prompts are now dialogs.
+  - Default chat accent is teal in the Widget, seed and WordPress placeholders. Saved accents are
+    kept; only the local demo Assistant was switched by hand.
+- **Verified:** web typecheck, unit tests and builds; backend unit and integration tests; WordPress
+  phpcs/phpunit; Playwright 13 passed, 2 WordPress specs skipped (they need the `wp` profile).
+- **State:** on `main`.
+- **Learned / changed in spec:** ADR-0027, channels.md. `widget.js` is at 39.8 of 40 KB, so the next
+  Widget feature has to save bytes first.
+- **Next:** the Android SDK's fallback accent is still blue (`CoduraChatScreen.kt`). Then M5 wave 1.
 
 ### 2026-12-21 — Merge to main, stub payments, dependency sweep, CI green
 - **Did:**

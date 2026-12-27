@@ -1,6 +1,6 @@
 # Channels
 
-**Status:** Draft v0.2 · **Last updated:** 2026-11-18 · **Implements:** FR-39…47 · **ADR:** 0010, 0011, 0012, 0017
+**Status:** Draft v0.2 · **Last updated:** 2026-12-27 · **Implements:** FR-39…47 · **ADR:** 0010, 0011, 0012, 0017, 0027
 
 Every Channel is a thin client of one contract: the public Chat API in
 [specs/api.md](./specs/api.md) §3, authenticated by a Channel Key. **The Channel Key decides the
@@ -37,10 +37,10 @@ Android SDK ──────── (M4: Kotlin port of the same client)       
 - **Rendering:** answer Markdown → sanitised HTML (`marked` + `DOMPurify` allowlist; Android:
   Markwon without HTML). Links get `target=_blank rel="noopener noreferrer nofollow"`. Fonts fall
   back to system fonts that cover Devanagari, Arabic and CJK.
-- **Citations:** numbered chips under the answer. Tapping one shows the Document title, page and
-  the snippet in its source language.
+- **Citations:** chips under the answer with the number and the Document title (as text, never
+  HTML). Tapping one shows the title, page and the snippet in its source language.
 - **States:** idle, streaming (stop button aborts), error (retry), offline.
-- **Feedback:** 👍/👎 → `POST /api/v1/messages/{id}/feedback`.
+- **Feedback:** thumbs up/down → `POST /api/v1/messages/{id}/feedback`.
 - **Pre-chat email (ADR-0023):** if the Assistant's `visitor_email` is `optional` or `required`,
   show a short form (email + consent text + privacy link) before the first message. `optional` can
   be skipped. The email goes with the first message and is never used to look up history.
@@ -76,7 +76,10 @@ Android SDK ──────── (M4: Kotlin port of the same client)       
   ```
 
 - Theming: attributes for the basics. CSS custom properties pierce the shadow root
-  (`--codura-accent`, `--codura-radius`, `--codura-font`).
+  (`--codura-accent`, `--codura-radius`, `--codura-font`). The default accent is teal `#0b6b62`
+  (`#127a6f` in dark mode). It sits only behind white text, so pick one that contrasts with white
+  (ADR-0027). The launcher stays visible while the chat is open and closes it; on phones the chat
+  fills the screen and is closed from its header.
 - JS API: `window.CoduraChat.open() / close() / send(text) / setLanguage(code) / on('message', fn)`.
 - UI strings: `web/apps/widget/src/i18n/<lang>.json` for the launch language set (Q3). Missing
   keys fall back to `en`.

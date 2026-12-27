@@ -6,7 +6,7 @@
  */
 import { useEffect, useState } from "react";
 import { api, post } from "../../api";
-import { Alert, ReadOnlyNote, StatusBadge, errorText, useData, when } from "../../ui";
+import { Alert, Bar, PageHeader, ReadOnlyNote, StatusBadge, TableWrap, errorText, useData, when } from "../../ui";
 import { COUNTRIES, type Currency, METER_LABEL, currencyFor, fromMicros, fromMinor, toMicros } from "./money";
 
 interface Meter { meter: string; kind: "flow" | "stock"; used: number; limit: number | null; projected?: number }
@@ -87,19 +87,19 @@ export function BillingPage({ canEdit }: { canEdit: boolean }) {
     }
   };
 
-  if (!o) return <><h1>Billing</h1>{overview.error && <Alert>{overview.error}</Alert>}</>;
+  if (!o) return <><PageHeader title="Billing" />{overview.error && <Alert>{overview.error}</Alert>}</>;
   const currency: Currency | null = o.currency ?? o.account?.currency ?? null;
   return (
     <>
-      <h1>Billing</h1>
+      <PageHeader title="Billing" sub="Your plan, what you have used, and your invoices." />
       <ReadOnlyNote canEdit={canEdit} />
       {msg && <Alert kind={msg.kind}>{msg.text}</Alert>}
       {o.status === "past_due" && <Alert>Your subscription is past due. Chat answers are paused and the console is read-only until the open invoice is paid.</Alert>}
 
-      <div className="cards">
-        <div className="card stat">
-          <div className="muted small">Current plan</div>
-          <div className="big">{o.plan.name}</div>
+      <section className="kpis" aria-label="Plan">
+        <div>
+          <div className="muted">Current plan</div>
+          <div className="big-number">{o.plan.name}</div>
           <StatusBadge status={o.status} />
           {o.status === "trialing" && o.trial_ends_at && (
             <p className="small">Trial with {o.trial_plan} limits until {new Date(o.trial_ends_at).toLocaleDateString()}, then Free.</p>
@@ -107,43 +107,46 @@ export function BillingPage({ canEdit }: { canEdit: boolean }) {
           {o.pending_plan && <p className="small warn">Changes to {o.pending_plan} on the 1st of next month.</p>}
           {o.cancel_at_period_end && <p className="small warn">Cancels at the end of this month (then Free).</p>}
         </div>
-        <div className="card stat">
-          <div className="muted small">Overage this month</div>
-          <div className="big">{currency ? fromMicros(o.overage_spend_micros, currency) : "—"}</div>
+        <div>
+          <div className="muted">Overage this month</div>
+          <div className="big-number">{currency ? fromMicros(o.overage_spend_micros, currency) : "—"}</div>
           <div className="small muted">{o.overage_enabled ? "Usage above your plan is billed per unit." : "Usage stops at your plan limits."}</div>
           {o.spend_cap_micros !== null && currency && <div className="small">Spend cap: {fromMicros(o.spend_cap_micros, currency)}</div>}
         </div>
-      </div>
+      </section>
 
+      <section>
       <h2>Usage this month</h2>
-      <table>
-        <thead><tr><th>Meter</th><th>Used</th><th>Included</th><th>Projected (month end)</th><th /></tr></thead>
+      <TableWrap><table>
+        <thead><tr><th>Meter</th><th className="num">Used</th><th className="num">Included</th><th className="num">Projected by month end</th><th>Used so far</th></tr></thead>
         <tbody>{o.meters.filter((m) => m.limit !== null).map((m) => {
           const pct = m.limit ? Math.min(100, Math.round((m.used / m.limit) * 100)) : 0;
           const over = m.projected !== undefined && m.limit !== null && m.projected > m.limit;
           return (
             <tr key={m.meter}>
               <td>{METER_LABEL[m.meter] ?? m.meter}</td>
-              <td>{m.used.toLocaleString()}</td>
-              <td>{m.limit?.toLocaleString()}</td>
-              <td className={over ? "warn" : ""}>{m.kind === "flow" ? m.projected?.toLocaleString() : "—"}</td>
-              <td style={{ width: "28%" }}><progress max={100} value={pct} aria-label={`${pct}% used`} /> <span className="small">{pct}%</span></td>
+              <td className="num">{m.used.toLocaleString()}</td>
+              <td className="num">{m.limit?.toLocaleString()}</td>
+              <td className={over ? "num error" : "num"}>{m.kind === "flow" ? Math.round(m.projected ?? 0).toLocaleString() : "—"}</td>
+              <td style={{ width: "28%", minWidth: 140 }}><div className="inline"><div className="grow"><Bar pct={pct} tone={pct >= 100 ? "over" : undefined} /></div><span className="small">{pct}%</span></div></td>
             </tr>
           );
         })}</tbody>
-      </table>
+      </table></TableWrap>
+      </section>
 
+      <section>
       <h2>Plans</h2>
       {!currency && <p className="muted">Prices are shown in USD and INR. Add your billing country below: India is billed in INR, every other country in USD.</p>}
-      <div className="cards">
+      <div className="cards plans">
         {plans.data?.items.map((p) => {
           const shown = Object.entries(p.prices);
           return (
             <div key={p.code} className={`card plan ${p.current ? "current" : ""}`}>
-              <h3>{p.name}{p.current && <span className="badge badge-active">current</span>}</h3>
+              <h3>{p.name}{p.current && <>{" "}<span className="badge badge-active">Current</span></>}</h3>
               {shown.map(([cur, price]) => (
                 <div key={cur}>
-                  <span className="big">{p.is_free ? "Free" : fromMicros(price.base_micros, cur as Currency)}</span>
+                  <span className="big-number">{p.is_free ? "Free" : fromMicros(price.base_micros, cur as Currency)}</span>
                   {!p.is_free && <span className="muted"> / month</span>}
                   {p.overage_enabled && price.overage_micros.answer !== undefined && (
                     <div className="small muted">then {fromMicros(price.overage_micros.answer, cur as Currency, true)} per extra answer</div>
@@ -168,12 +171,13 @@ export function BillingPage({ canEdit }: { canEdit: boolean }) {
           );
         })}
       </div>
+      </section>
 
       {canEdit && (
         <div className="split">
           <AccountForm account={o.account} onSave={(body) => act(() => api("PUT", "/api/admin/billing/account", body), "Billing details saved")} busy={busy} />
-          <div className="card">
-            <h3>Spend & subscription</h3>
+          <div className="panel">
+            <h2>Spending and subscription</h2>
             <SpendCap currency={currency} cap={o.spend_cap_micros} busy={busy}
               onSave={(v) => act(() => api("PUT", "/api/admin/billing/spend-cap", { spend_cap_micros: v }), v === null ? "Spend cap removed" : "Spend cap saved")} />
             {!o.plan.is_free && o.status !== "trialing" && (
@@ -190,21 +194,23 @@ export function BillingPage({ canEdit }: { canEdit: boolean }) {
         </div>
       )}
 
+      <section>
       <h2>Invoices</h2>
       {o.invoices.length === 0 ? <p className="muted">No invoices yet.</p> : (
-        <table>
-          <thead><tr><th>Number</th><th>Period</th><th>Type</th><th>Total</th><th>Status</th><th>Due</th><th /></tr></thead>
+        <TableWrap><table>
+          <thead><tr><th>Number</th><th>Period</th><th>Type</th><th className="num">Total</th><th>Status</th><th>Due</th><th><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{o.invoices.map((i) => (
             <tr key={i.id}>
               <td>{i.number}</td><td>{i.period_start.slice(0, 7)}</td><td>{i.kind}</td>
-              <td>{fromMinor(i.total_minor, i.currency)}</td><td><StatusBadge status={i.status} /></td><td>{when(i.due_at)}</td>
+              <td className="num">{fromMinor(i.total_minor, i.currency)}</td><td><StatusBadge status={i.status} /></td><td>{when(i.due_at)}</td>
               <td className="actions">
                 <a href={`/api/admin/billing/invoices/${i.id}/html`} target="_blank" rel="noopener noreferrer">View</a>
                 {i.hosted_url && i.status === "open" && <> · <a href={i.hosted_url} target="_blank" rel="noopener noreferrer">Pay</a></>}
               </td>
             </tr>))}</tbody>
-        </table>
+        </table></TableWrap>
       )}
+      </section>
     </>
   );
 }
@@ -217,11 +223,11 @@ function AccountForm({ account, onSave, busy }: {
   const [company, setCompany] = useState(account?.company_name ?? "");
   const [tax, setTax] = useState(account?.tax_id ?? "");
   return (
-    <form className="card form" onSubmit={(e) => {
+    <form className="form" onSubmit={(e) => {
       e.preventDefault();
       void onSave({ country, billing_email: email || null, company_name: company || null, tax_id: tax || null });
     }}>
-      <h3>Billing details</h3>
+      <h2>Billing details</h2>
       <label>Country
         <select required value={country} disabled={account?.currency_locked} onChange={(e) => setCountry(e.target.value)}>
           <option value="">Select…</option>

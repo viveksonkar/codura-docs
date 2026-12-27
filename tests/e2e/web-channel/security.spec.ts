@@ -68,7 +68,8 @@ test("XSS payloads in answers and Citations are neutralised by the widget (SEC-0
   await expect(answer.locator("strong")).toHaveText("bold");
   await answer.locator(".chip").click();
   await expect(answer.locator(".pop")).toContainText("<script>window.__pwned=5</script>");
-  await expect(answer.locator("img, script, svg")).toHaveCount(0);
+  // The Widget's own thumbs icons are SVG; nothing from the model or a Document may add any.
+  await expect(answer.locator("img, script, svg:not(.fb svg)")).toHaveCount(0);
   for (const href of await answer.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))) {
     expect(href ?? "").not.toMatch(/^javascript:/i);
   }

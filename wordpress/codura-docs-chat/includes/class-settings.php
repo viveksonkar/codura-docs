@@ -191,7 +191,7 @@ final class Codura_Chat_Settings {
 					</tr>
 					<tr>
 						<th scope="row"><label for="codura-accent"><?php esc_html_e( 'Accent colour', 'codura-docs-chat' ); ?></label></th>
-						<td><input id="codura-accent" type="text" maxlength="7" name="<?php echo esc_attr( $name ); ?>[accent]" value="<?php echo esc_attr( $o['accent'] ); ?>" placeholder="#2563eb" /></td>
+						<td><input id="codura-accent" type="text" maxlength="7" name="<?php echo esc_attr( $name ); ?>[accent]" value="<?php echo esc_attr( $o['accent'] ); ?>" placeholder="#0b6b62" /></td>
 					</tr>
 					<tr>
 						<th scope="row"><label for="codura-lang"><?php esc_html_e( 'Interface language', 'codura-docs-chat' ); ?></label></th>
