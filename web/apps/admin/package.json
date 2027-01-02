@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@codura/chat-client": "workspace:*",
-    "@fontsource-variable/figtree": "5.2.10",
+    "@fontsource-variable/figtree": "6.0.1",
     "dompurify": "3.2.7",
     "marked": "15.0.12",
     "qrcode-generator": "2.0.4",
